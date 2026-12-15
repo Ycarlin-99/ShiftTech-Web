@@ -12,6 +12,10 @@
     </div>
     <div class="linha">
       <div class="campo"><label asp-for="Preco"></label><input asp-for="Preco" type="text" inputmode="decimal"><span asp-validation-for="Preco"></span></div>
+      @if (User.Pode(Permissao.VerFinanceiro))
+      {
+        <div class="campo"><label asp-for="Custo"></label><input asp-for="Custo" type="text" inputmode="decimal"><span class="dica">Usado para calcular o lucro.</span><span asp-validation-for="Custo"></span></div>
+      }
       <div class="campo"><label asp-for="EstoqueInicial"></label><input asp-for="EstoqueInicial" min="0"><span asp-validation-for="EstoqueInicial"></span></div>
       <div class="campo"><label asp-for="EstoqueMinimo"></label><input asp-for="EstoqueMinimo" min="0"><span class="dica">Ao chegar neste número, a peça aparece para repor.</span><span asp-validation-for="EstoqueMinimo"></span></div>
     </div>

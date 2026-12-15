@@ -17,7 +17,10 @@
   <div><strong>@Model.Cartoes.Count</strong><span>@(Model.Cartoes.Count == 1 ? "veículo na oficina" : "veículos na oficina")</span></div>
   <a asp-controller="Ordens" asp-action="Index" asp-route-atrasadas="true" class="@(Model.Atrasadas > 0 ? "alerta" : null)"><strong>@Model.Atrasadas</strong><span>@(Model.Atrasadas == 1 ? "OS atrasada" : "OS atrasadas")</span></a>
   <a asp-controller="Pecas" asp-action="Index" asp-route-baixo="true" class="@(Model.PecasBaixas > 0 ? "alerta" : null)"><strong>@Model.PecasBaixas</strong><span>@(Model.PecasBaixas == 1 ? "peça para repor" : "peças para repor")</span></a>
-  <div><strong>@Model.EntregueNoMes.ToString("C")</strong><span>entregue no mês, em @Model.EntregasNoMes OS</span></div>
+  @if (Model.Mes is { } mes)
+  {
+    <a asp-controller="Financeiro" asp-action="Index" class="@(mes.Lucro < 0 ? "alerta" : null)"><strong>@mes.Lucro.ToString("C")</strong><span>de @(mes.Lucro < 0 ? "prejuízo" : "lucro") no mês</span></a>
+  }
 </section>
 
 <section class="patio" aria-label="Veículos por etapa">

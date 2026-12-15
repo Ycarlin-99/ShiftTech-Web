@@ -1,0 +1,153 @@
+@model FinanceiroTela
+@{
+  string NomeDoMes(DateOnly m) => char.ToUpper(m.ToString("MMMM")[0]) + m.ToString("MMMM 'de' yyyy")[1..];
+  string Chave(DateOnly m) => m.ToString("yyyy-MM");
+  string? Negativo(decimal v) => v < 0 ? "atraso" : null;
+  ViewData["Title"] = $"Financeiro, {NomeDoMes(Model.Mes).ToLower()}";
+  var r = Model.Resultado;
+  var proximo = Model.Mes.AddMonths(1);
+  var semCusto = Model.Ordens.Count(o => o.SemCusto);
+  var comMovimento = Model.Meses.Where(m => m.Resultado.Faturamento != 0 || m.Resultado.Gastos != 0).ToList();
+}
+<header class="topo">
+  <div><h1>Financeiro</h1><p class="mudo">@NomeDoMes(Model.Mes)</p></div>
+  <nav class="acoes" aria-label="Mudar o mês">
+    <a class="botao leve" asp-action="Index" asp-route-id="" asp-route-mes="@Chave(Model.Mes.AddMonths(-1))">Mês anterior</a>
+    @if (proximo <= Model.Hoje)
+    {
+      <a class="botao leve" asp-action="Index" asp-route-id="" asp-route-mes="@Chave(proximo)">Próximo mês</a>
+    }
+  </nav>
+</header>
+
+<section class="resumo" aria-label="Resultado do mês">
+  <div><strong>@r.Faturamento.ToString("C")</strong><span>faturado em @Model.Ordens.Count OS @(Model.Ordens.Count == 1 ? "entregue" : "entregues")</span></div>
+  <div><strong>@r.Gastos.ToString("C")</strong><span>total de gastos: <span class="numero">@r.CustoPecas.ToString("C")</span> em peças e <span class="numero">@r.Despesas.ToString("C")</span> em despesas</span></div>
+  <div class="@(r.Lucro < 0 ? "alerta" : null)"><strong>@r.Lucro.ToString("C")</strong><span>@(r.Lucro < 0 ? "de prejuízo" : "de lucro")@(r.Margem is { } margem && margem >= 0 ? $", {margem:P0} do faturado" : "")</span></div>
+</section>
+
+@if (semCusto > 0)
+{
+  <p class="aviso atencao">@(semCusto == 1 ? "1 OS usou peça" : $"{semCusto} OS usaram peças") sem custo informado, então o lucro real é menor que o mostrado. Informe o custo no cadastro das peças para as próximas OS.</p>
+}
+
+<div class="duas">
+  <div class="pilha">
+    <section class="folha">
+      <h2>Lucro por OS</h2>
+      @if (Model.Ordens.Count == 0)
+      {
+        <p class="vazio">Nenhum veículo entregue neste mês.</p>
+      }
+      else
+      {
+        <table class="tabela">
+          <thead><tr><th>OS</th><th>Veículo</th><th>Entrega</th><th class="direita">Total</th><th class="direita">Peças</th><th class="direita">Lucro</th></tr></thead>
+          <tbody>
+            @foreach (var o in Model.Ordens)
+            {
+              <tr>
+                <td data-nome="OS"><a asp-controller="Ordens" asp-action="Detalhes" asp-route-id="@o.Id">@o.Id</a></td>
+                <td data-nome="Veículo">@o.Veiculo</td>
+                <td data-nome="Entrega" class="numero">@o.EntregueEm.ToString("dd/MM")</td>
+                <td data-nome="Total" class="direita numero">@o.Total.ToString("C")</td>
+                <td data-nome="Custo das peças" class="direita numero">@o.CustoPecas.ToString("C")@(o.SemCusto ? " (incompleto)" : "")</td>
+                <td data-nome="Lucro" class="direita numero"><span class="@Negativo(o.Lucro)">@o.Lucro.ToString("C")</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="mudo">Antes das despesas do mês. A peça entra como gasto quando a OS é entregue, não quando é comprada.</p>
+      }
+    </section>
+
+    <section class="folha">
+      <h2>Despesas</h2>
+      @if (Model.Despesas.Count == 0)
+      {
+        <p class="vazio">Nenhuma despesa lançada neste mês.</p>
+      }
+      else
+      {
+        <table class="tabela">
+          <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th class="direita">Valor</th><th><span class="so-leitor">Ações</span></th></tr></thead>
+          <tbody>
+            @foreach (var d in Model.Despesas)
+            {
+              <tr>
+                <td data-nome="Data" class="numero">@d.Data.ToString("dd/MM")</td>
+                <td data-nome="Descrição">@d.Descricao</td>
+                <td data-nome="Categoria">@d.Categoria.Nome()</td>
+                <td data-nome="Valor" class="direita numero">@d.Valor.ToString("C")</td>
+                <td class="direita">
+                  <form asp-action="ExcluirDespesa" asp-route-id="@d.Id" method="post" data-confirma="Excluir esta despesa?">
+                    <button class="botao perigo pequeno" aria-label="Excluir @d.Descricao">Excluir</button>
+                  </form>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  </div>
+
+  <div class="pilha">
+    <section class="folha">
+      <h2>Lançar despesa</h2>
+      <form class="formulario" asp-action="Despesa" asp-route-id="" asp-route-mes="@Chave(Model.Mes)" method="post">
+        <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+        <div class="campo"><label asp-for="Form.Descricao"></label><input asp-for="Form.Descricao" placeholder="Conta de luz, por exemplo" autocomplete="off"><span asp-validation-for="Form.Descricao"></span></div>
+        <div class="campo"><label asp-for="Form.Categoria"></label>
+          <select asp-for="Form.Categoria">
+            @foreach (var c in Enum.GetValues<CategoriaDespesa>())
+            {
+              <option value="@c">@c.Nome()</option>
+            }
+          </select><span asp-validation-for="Form.Categoria"></span></div>
+        <div class="linha">
+          <div class="campo"><label asp-for="Form.Valor"></label><input asp-for="Form.Valor" type="text" inputmode="decimal" placeholder="0,00"><span asp-validation-for="Form.Valor"></span></div>
+          <div class="campo"><label asp-for="Form.Data"></label><input asp-for="Form.Data" type="date" asp-format="{0:yyyy-MM-dd}" max="@Model.Hoje.ToString("yyyy-MM-dd")"><span asp-validation-for="Form.Data"></span></div>
+        </div>
+        <p class="dica">Não lance compra de peças aqui: o custo delas já é contado em cada OS.</p>
+        <div><button class="botao">Lançar despesa</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+
+<section class="folha">
+  <h2>12 meses até @NomeDoMes(Model.Mes).ToLower()</h2>
+  @if (comMovimento.Count == 0)
+  {
+    <p class="vazio">Nenhum faturamento ou gasto neste período.</p>
+  }
+  else
+  {
+    <table class="tabela">
+      <thead><tr><th>Mês</th><th class="direita">Faturado</th><th class="direita">Peças</th><th class="direita">Despesas</th><th class="direita">Total de gastos</th><th class="direita">Lucro</th></tr></thead>
+      <tbody>
+        @foreach (var m in comMovimento)
+        {
+          <tr>
+            <td data-nome="Mês"><a asp-action="Index" asp-route-id="" asp-route-mes="@Chave(m.Mes)">@NomeDoMes(m.Mes)</a></td>
+            <td data-nome="Faturado" class="direita numero">@m.Resultado.Faturamento.ToString("C")</td>
+            <td data-nome="Peças" class="direita numero">@m.Resultado.CustoPecas.ToString("C")</td>
+            <td data-nome="Despesas" class="direita numero">@m.Resultado.Despesas.ToString("C")</td>
+            <td data-nome="Total de gastos" class="direita numero">@m.Resultado.Gastos.ToString("C")</td>
+            <td data-nome="Lucro" class="direita numero"><span class="@Negativo(m.Resultado.Lucro)">@m.Resultado.Lucro.ToString("C")</span></td>
+          </tr>
+        }
+        @{ var a = Model.Acumulado; }
+        <tr class="soma">
+          <td data-nome="Período">Total</td>
+          <td data-nome="Faturado" class="direita numero">@a.Faturamento.ToString("C")</td>
+          <td data-nome="Peças" class="direita numero">@a.CustoPecas.ToString("C")</td>
+          <td data-nome="Despesas" class="direita numero">@a.Despesas.ToString("C")</td>
+          <td data-nome="Total de gastos" class="direita numero">@a.Gastos.ToString("C")</td>
+          <td data-nome="Lucro" class="direita numero"><span class="@Negativo(a.Lucro)">@a.Lucro.ToString("C")</span></td>
+        </tr>
+      </tbody>
+    </table>
+  }
+</section>

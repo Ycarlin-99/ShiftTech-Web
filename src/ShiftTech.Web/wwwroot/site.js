@@ -27,3 +27,16 @@ document.addEventListener("click", async (evento) => {
     formulario.elements.Senha.value = botao.dataset.senha;
   }
 });
+
+// Na conta de usuário, cada perfil sugere as permissões dele. O administrador tem todas.
+const permissoes = document.querySelector("fieldset[data-permissoes]");
+if (permissoes) {
+  const perfil = permissoes.closest("form").elements.Perfil;
+  const mostrar = () => { permissoes.hidden = perfil.value === "Administrador"; };
+  perfil.addEventListener("change", () => {
+    const sugeridas = perfil.selectedOptions[0].dataset.permissoes.split(", ");
+    for (const caixa of permissoes.querySelectorAll("input")) caixa.checked = sugeridas.includes(caixa.value);
+    mostrar();
+  });
+  mostrar();
+}

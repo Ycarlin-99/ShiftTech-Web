@@ -5,7 +5,7 @@ namespace ShiftTech.Web.Models;
 
 public record CartaoPatio(int Id, string Placa, string Veiculo, string Cliente, string? Responsavel, StatusOrdem Status, DateOnly? Previsao, bool Atrasada);
 
-public record PainelTela(IReadOnlyList<CartaoPatio> Cartoes, decimal EntregueNoMes, int EntregasNoMes, int PecasBaixas, DateOnly Hoje)
+public record PainelTela(IReadOnlyList<CartaoPatio> Cartoes, Resultado? Mes, int PecasBaixas, DateOnly Hoje)
 {
     public int Atrasadas => Cartoes.Count(c => c.Atrasada);
 }
@@ -31,6 +31,21 @@ public record AbrirOrdemTela(Veiculo Veiculo, AbrirOrdemForm Form, IReadOnlyList
 public record OrdemTela(OrdemServico Ordem, DetalhesOrdemForm Form, IReadOnlyList<Peca> Pecas, IReadOnlyList<Usuario> Mecanicos, bool Atrasada);
 
 public record PecaTela(Peca Peca, PecaForm Form, IReadOnlyList<MovimentoEstoque> Movimentos);
+
+public record LinhaResultado(int Id, string Placa, string Veiculo, DateTime EntregueEm, decimal Total, decimal CustoPecas, bool SemCusto)
+{
+    public decimal Lucro => Total - CustoPecas;
+}
+
+public record MesResultado(DateOnly Mes, Resultado Resultado);
+
+public record FinanceiroTela(
+    DateOnly Mes, DateOnly Hoje, IReadOnlyList<LinhaResultado> Ordens, IReadOnlyList<Despesa> Despesas,
+    IReadOnlyList<MesResultado> Meses, DespesaForm Form)
+{
+    public Resultado Resultado => Meses.Single(m => m.Mes == Mes).Resultado;
+    public Resultado Acumulado => Meses.Aggregate(new Resultado(0, 0, 0), (soma, m) => soma + m.Resultado);
+}
 
 /// <summary>O que a página pública mostra. Sem nome, telefone, documento ou placa completa.</summary>
 public record AcompanharTela(int Numero, string Veiculo, string PlacaParcial, StatusOrdem Status, DateOnly? Previsao, IReadOnlyList<(StatusOrdem Status, DateTime Data)> Etapas);

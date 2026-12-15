@@ -11,6 +11,10 @@
   }
   <a asp-controller="Veiculos" asp-action="Index" asp-route-id="" aria-current="@Marca("Veiculos")">Veículos</a>
   <a asp-controller="Pecas" asp-action="Index" asp-route-id="" aria-current="@Marca("Pecas")">Peças e estoque</a>
+  @if (User.Pode(Permissao.VerFinanceiro))
+  {
+    <a asp-controller="Financeiro" asp-action="Index" asp-route-id="" aria-current="@Marca("Financeiro")">Financeiro</a>
+  }
   @if (User.IsInRole(nameof(Perfil.Administrador)))
   {
     <a asp-controller="Usuarios" asp-action="Index" asp-route-id="" aria-current="@Marca("Usuarios")">Usuários</a>

@@ -8,6 +8,10 @@ public class Peca
     public string Codigo { get; set; } = "";
     public string Nome { get; set; } = "";
     public decimal Preco { get; set; }
+
+    /// <summary>Quanto a oficina paga, em média, por unidade. Nulo enquanto ninguém informou.</summary>
+    public decimal? Custo { get; set; }
+
     public int EstoqueMinimo { get; set; }
     public int Estoque { get; private set; }
 
@@ -18,9 +22,16 @@ public class Peca
 
     public bool EstoqueBaixo => Estoque <= EstoqueMinimo;
 
-    public void DarEntrada(int quantidade, string motivo, DateTime agora)
+    /// <summary>Com o custo da compra, recalcula o custo médio. Sem ele, o custo atual continua valendo.</summary>
+    public void DarEntrada(int quantidade, string motivo, DateTime agora, decimal? custoUnitario = null)
     {
         ExigirPositiva(quantidade);
+        if (custoUnitario < 0)
+            throw new RegraDeNegocioException("O custo não pode ser negativo.");
+        if (custoUnitario is { } novo)
+            Custo = Custo is { } atual
+                ? Math.Round((Estoque * atual + quantidade * novo) / (Estoque + quantidade), 2, MidpointRounding.AwayFromZero)
+                : novo;
         Movimentar(quantidade, motivo, agora, null);
     }
 

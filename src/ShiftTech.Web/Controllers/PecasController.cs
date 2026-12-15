@@ -24,10 +24,10 @@ public class PecasController(OficinaDb db, Relogio relogio) : OficinaController
         return View(new ListaTela<Peca>(await consulta.OrderBy(p => p.Nome).ThenBy(p => p.Id).PaginarAsync(pagina), busca));
     }
 
-    [Authorize(Policy = Politicas.Atendimento)]
+    [Authorize(Policy = Politicas.Precos)]
     public IActionResult Nova() => View(new PecaForm());
 
-    [HttpPost, Authorize(Policy = Politicas.Atendimento)]
+    [HttpPost, Authorize(Policy = Politicas.Precos)]
     public async Task<IActionResult> Nova(PecaForm form)
     {
         if (!ModelState.IsValid)
@@ -52,11 +52,12 @@ public class PecasController(OficinaDb db, Relogio relogio) : OficinaController
             Codigo = peca.Codigo,
             Nome = peca.Nome,
             Preco = peca.Preco,
+            Custo = peca.Custo,
             EstoqueMinimo = peca.EstoqueMinimo
         });
     }
 
-    [HttpPost, Authorize(Policy = Politicas.Atendimento)]
+    [HttpPost, Authorize(Policy = Politicas.Precos)]
     public async Task<IActionResult> Detalhes(int id, [Bind(Prefix = "Form")] PecaForm form)
     {
         var peca = await db.Pecas.FindAsync(id);
@@ -72,7 +73,7 @@ public class PecasController(OficinaDb db, Relogio relogio) : OficinaController
     }
 
     [HttpPost, Authorize(Policy = Politicas.Atendimento)]
-    public async Task<IActionResult> Entrada(int id, int quantidade, string? motivo)
+    public async Task<IActionResult> Entrada(int id, int quantidade, string? motivo, decimal? custo)
     {
         var peca = await db.Pecas.FindAsync(id);
         if (peca is null)
@@ -81,8 +82,12 @@ public class PecasController(OficinaDb db, Relogio relogio) : OficinaController
         {
             if (quantidade > 100_000)
                 throw new RegraDeNegocioException("Confira a quantidade: o limite por entrada é 100.000.");
+            if (!User.Pode(Permissao.VerFinanceiro))
+                custo = null;
+            if (custo > 999_999)
+                throw new RegraDeNegocioException("Confira o custo: o limite é 999.999 por unidade.");
             motivo = string.IsNullOrWhiteSpace(motivo) ? "Compra" : motivo.Trim();
-            peca.DarEntrada(quantidade, motivo.Length > 120 ? motivo[..120] : motivo, relogio.Agora);
+            peca.DarEntrada(quantidade, motivo.Length > 120 ? motivo[..120] : motivo, relogio.Agora, custo);
             await db.SaveChangesAsync();
             Avisar($"Entrada de {quantidade} registrada. Estoque atual: {peca.Estoque}.");
         }
@@ -97,11 +102,13 @@ public class PecasController(OficinaDb db, Relogio relogio) : OficinaController
         return RedirectToAction(nameof(Detalhes), new { id });
     }
 
-    private static void Aplicar(PecaForm form, Peca peca)
+    private void Aplicar(PecaForm form, Peca peca)
     {
         peca.Codigo = form.Codigo.Trim().ToUpperInvariant();
         peca.Nome = form.Nome.Trim();
         peca.Preco = form.Preco;
+        if (User.Pode(Permissao.VerFinanceiro))
+            peca.Custo = form.Custo;
         peca.EstoqueMinimo = form.EstoqueMinimo;
     }
 

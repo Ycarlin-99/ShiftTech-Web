@@ -33,7 +33,10 @@ builder.Services
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
     .AddPolicy(Politicas.Atendimento, p => p.RequireRole(nameof(Perfil.Administrador), nameof(Perfil.Atendente)))
-    .AddPolicy(Politicas.Administracao, p => p.RequireRole(nameof(Perfil.Administrador)));
+    .AddPolicy(Politicas.Administracao, p => p.RequireRole(nameof(Perfil.Administrador)))
+    .AddPolicy(Politicas.Valores, p => p.RequireClaim(UsuarioExtensoes.PermissaoClaim, Politicas.Valores))
+    .AddPolicy(Politicas.Precos, p => p.RequireClaim(UsuarioExtensoes.PermissaoClaim, Politicas.Precos))
+    .AddPolicy(Politicas.Financeiro, p => p.RequireClaim(UsuarioExtensoes.PermissaoClaim, Politicas.Financeiro));
 
 builder.Services.AddRouting(o => o.LowercaseUrls = true);
 builder.Services.AddControllersWithViews(o =>

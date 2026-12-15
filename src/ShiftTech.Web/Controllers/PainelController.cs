@@ -12,7 +12,7 @@ public class PainelController(OficinaDb db, Relogio relogio) : OficinaController
     public async Task<IActionResult> Index()
     {
         var hoje = relogio.Hoje;
-        var inicioDoMes = new DateTime(hoje.Year, hoje.Month, 1);
+        var inicioDoMes = new DateOnly(hoje.Year, hoje.Month, 1);
 
         var cartoes = await db.Ordens
             .Where(o => StatusOrdemRegras.NoPatio.Contains(o.Status))
@@ -23,12 +23,12 @@ public class PainelController(OficinaDb db, Relogio relogio) : OficinaController
                 o.Previsao < hoje && o.Status != StatusOrdem.Concluida))
             .ToListAsync();
 
-        var totais = await db.Ordens
-            .Where(o => o.Status == StatusOrdem.Entregue && o.EntregueEm >= inicioDoMes)
-            .Select(o => o.MaoDeObra + o.Itens.Sum(i => i.Quantidade * i.ValorUnitario))
-            .ToListAsync();
+        // Quem não vê o financeiro nem chega a receber estes números.
+        var mes = User.Pode(Permissao.VerFinanceiro)
+            ? (await db.ResultadosAsync(inicioDoMes, inicioDoMes)).Meses.Single().Resultado
+            : null;
         var pecasBaixas = await db.Pecas.CountAsync(p => p.Estoque <= p.EstoqueMinimo);
 
-        return View(new PainelTela(cartoes, totais.Sum(), totais.Count, pecasBaixas, hoje));
+        return View(new PainelTela(cartoes, mes, pecasBaixas, hoje));
     }
 }

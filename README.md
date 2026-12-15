@@ -10,11 +10,27 @@ Sistema web de gestão para oficina mecânica: do carro que chega ao pátio até
 - **Ordem de serviço**: diagnóstico, peças, serviços, mão de obra, total, histórico de quem mudou o quê e versão para imprimir.
 - **Estoque ligado à OS**: adicionar uma peça dá baixa; remover o item ou cancelar a OS devolve.
 - **Link para o cliente**: acompanha o serviço pelo celular, sem login e sem expor dados pessoais.
-- **Perfis de acesso**: administrador, atendente e mecânico.
+- **Financeiro**: faturamento, total de gastos e lucro por mês e por OS, com lançamento de despesas.
+- **Acesso por pessoa**: três perfis e, em cada conta, o que ela pode ver de dinheiro.
 
 | Ordem de serviço | O que o cliente vê |
 |---|---|
 | ![Ordem de serviço com itens, total e histórico](docs/telas/ordem.png) | ![Acompanhamento no celular](docs/telas/celular-acompanhar.png) |
+
+![Financeiro: faturamento, gastos e lucro do mês](docs/telas/financeiro.png)
+
+## Quem vê o quê
+
+| | Mecânico | Atendente | Administrador |
+|---|---|---|---|
+| Atualizar OS e usar peças | Sim | Sim | Sim |
+| Clientes, abertura e entrega | Não | Sim | Sim |
+| Ver valores: preços e totais | Liberável | Padrão | Sempre |
+| Alterar preços e cadastrar peças | Liberável | Liberável | Sempre |
+| Ver financeiro: custos, despesas e lucro | Liberável | Liberável | Sempre |
+| Contas de usuário | Não | Não | Sim |
+
+O administrador libera cada item em **Usuários**, pessoa por pessoa. A permissão é conferida no servidor: quem não pode ver um valor não o recebe, e o que enviar à mão é ignorado.
 
 ## Como rodar
 
@@ -54,7 +70,9 @@ Para entender o código, siga uma ação do começo ao fim: o botão **Adicionar
 
 - **As regras ficam na classe `OrdemServico`.** Itens e status só mudam pelos métodos dela, então nenhuma tela consegue pular uma regra.
 - **O cliente da OS vem do veículo.** Não há como abrir uma OS com o cliente de um e o carro de outro.
-- **O preço é copiado para a OS.** Reajustar o catálogo não muda um orçamento já feito.
+- **Preço e custo são copiados para a OS.** Reajustar o catálogo não muda um orçamento nem um lucro já apurado.
+- **A peça vira gasto quando é usada, não quando é comprada.** Estoque parado não aparece como prejuízo.
+- **O mecânico lança o serviço sem valor.** O atendimento define o preço, e o veículo não é entregue enquanto faltar.
 - **Duas pessoas não gastam a mesma última peça.** O banco detecta a alteração simultânea (`rowversion`) e a segunda recebe um aviso.
 - **Uma OS é cancelada, nunca apagada.** O histórico continua lá.
 - **CNPJ com letras é aceito**, no formato alfanumérico.

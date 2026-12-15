@@ -91,7 +91,9 @@ public class OrdensController(OficinaDb db, Relogio relogio) : OficinaController
 
         try
         {
-            ordem.AtualizarDetalhes(form.Diagnostico, form.Observacoes, form.MaoDeObra, form.Previsao, form.ResponsavelId, relogio.Agora);
+            // Quem não vê valores não recebe o campo e, se enviar à mão, ele é ignorado.
+            var maoDeObra = User.Pode(Permissao.VerValores) ? form.MaoDeObra : ordem.MaoDeObra;
+            ordem.AtualizarDetalhes(form.Diagnostico, form.Observacoes, maoDeObra, form.Previsao, form.ResponsavelId, relogio.Agora);
             await db.SaveChangesAsync();
         }
         catch (RegraDeNegocioException erro)
@@ -114,10 +116,19 @@ public class OrdensController(OficinaDb db, Relogio relogio) : OficinaController
     [HttpPost]
     public Task<IActionResult> AdicionarServico(int id, string? descricao, decimal? valor) => AlterarAsync(id, ordem =>
     {
-        if (valor is null)
+        if (!User.Pode(Permissao.VerValores))
+            valor = null;
+        else if (valor is null)
             throw new RegraDeNegocioException("Informe o valor do serviço, como 89,90.");
-        ordem.AdicionarServico(descricao is { Length: > 200 } ? descricao[..200] : descricao ?? "", valor.Value);
-        return Task.FromResult("Serviço adicionado.");
+        ordem.AdicionarServico(descricao is { Length: > 200 } ? descricao[..200] : descricao ?? "", valor);
+        return Task.FromResult(valor is null ? "Serviço adicionado. O atendimento define o valor." : "Serviço adicionado.");
+    });
+
+    [HttpPost, Authorize(Policy = Politicas.Valores)]
+    public Task<IActionResult> DefinirValor(int id, int itemId, decimal? valor) => AlterarAsync(id, ordem =>
+    {
+        ordem.DefinirValorDoServico(itemId, valor ?? throw new RegraDeNegocioException("Informe o valor do serviço, como 89,90."));
+        return Task.FromResult("Valor definido.");
     });
 
     [HttpPost]
@@ -141,6 +152,7 @@ public class OrdensController(OficinaDb db, Relogio relogio) : OficinaController
         });
     }
 
+    [Authorize(Policy = Politicas.Valores)]
     public async Task<IActionResult> Imprimir(int id) => await CarregarAsync(id) is { } ordem ? View(ordem) : NotFound();
 
     /// <summary>Executa uma mudança na OS e traduz regras e conflitos em mensagens para a tela.</summary>

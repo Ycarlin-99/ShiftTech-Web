@@ -16,6 +16,11 @@ public class Usuario
     public Perfil Perfil { get; set; }
     public bool Ativo { get; set; } = true;
 
+    /// <summary>O que foi marcado nesta conta. Para conferir um acesso, use <see cref="Pode"/>.</summary>
+    public Permissao Permissoes { get; set; }
+
+    public bool Pode(Permissao permissao) => Perfil == Perfil.Administrador || Permissoes.HasFlag(permissao);
+
     /// <summary>Muda quando a senha ou o acesso muda, o que encerra as sessões abertas.</summary>
     public string SeloSeguranca { get; set; } = NovoSelo();
 

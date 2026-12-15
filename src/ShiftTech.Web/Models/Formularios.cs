@@ -130,6 +130,9 @@ public class PecaForm
     [Display(Name = "Preço de venda (R$)"), Range(typeof(decimal), "0", "999999", ParseLimitsInInvariantCulture = true, ErrorMessage = "Informe um preço entre 0 e 999.999.")]
     public decimal Preco { get; set; }
 
+    [Display(Name = "Custo por unidade (R$)"), Range(typeof(decimal), "0", "999999", ParseLimitsInInvariantCulture = true, ErrorMessage = "Informe um custo entre 0 e 999.999.")]
+    public decimal? Custo { get; set; }
+
     [Display(Name = "Estoque mínimo"), Range(0, 100000, ErrorMessage = "Informe um número entre {1} e {2}.")]
     public int EstoqueMinimo { get; set; }
 
@@ -169,6 +172,21 @@ public class DetalhesOrdemForm
     public int? ResponsavelId { get; set; }
 }
 
+public class DespesaForm
+{
+    [Display(Name = "Descrição"), Required(ErrorMessage = "Descreva a despesa."), StringLength(150, ErrorMessage = "Use até {1} caracteres.")]
+    public string Descricao { get; set; } = "";
+
+    [Display(Name = "Categoria"), EnumDataType(typeof(CategoriaDespesa), ErrorMessage = "Escolha uma categoria.")]
+    public CategoriaDespesa Categoria { get; set; } = CategoriaDespesa.Contas;
+
+    [Display(Name = "Valor (R$)"), Required(ErrorMessage = "Informe o valor."), Range(typeof(decimal), "0.01", "999999", ParseLimitsInInvariantCulture = true, ErrorMessage = "Informe um valor entre 0,01 e 999.999.")]
+    public decimal? Valor { get; set; }
+
+    [Display(Name = "Data"), Required(ErrorMessage = "Informe a data.")]
+    public DateOnly? Data { get; set; }
+}
+
 public class UsuarioForm
 {
     public int Id { get; set; }
@@ -181,6 +199,8 @@ public class UsuarioForm
 
     [Display(Name = "Perfil")]
     public Perfil Perfil { get; set; } = Perfil.Atendente;
+
+    public List<Permissao> Permissoes { get; set; } = [];
 
     [Display(Name = "Conta ativa")]
     public bool Ativo { get; set; } = true;

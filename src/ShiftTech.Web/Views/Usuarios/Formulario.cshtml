@@ -16,12 +16,20 @@
         <select asp-for="Perfil">
           @foreach (var p in Enum.GetValues<Perfil>())
           {
-            <option value="@p">@p.Nome()</option>
+            <option value="@p" data-permissoes="@p.Padrao()">@p.Nome()</option>
           }
         </select>
-        <span class="dica">O mecânico atualiza as OS, mas não mexe em clientes, preços nem contas.</span></div>
+        <span class="dica">O mecânico atualiza as OS, mas não mexe em clientes nem contas.</span></div>
       <div class="campo"><label asp-for="Senha"></label><input asp-for="Senha" autocomplete="new-password"><span class="dica">@(Model.Id == 0 ? "Pelo menos 10 caracteres." : "Deixe em branco para manter a atual.")</span><span asp-validation-for="Senha"></span></div>
     </div>
+    <fieldset class="permissoes" data-permissoes>
+      <legend>O que esta pessoa pode ver e mudar</legend>
+      <p class="dica">O administrador sempre tem acesso a tudo. Quem altera preços ou vê o financeiro também vê os valores.</p>
+      @foreach (var p in PermissaoRegras.Individuais)
+      {
+        <label class="marcar"><input type="checkbox" name="Permissoes" value="@p" checked="@Model.Permissoes.Contains(p)"><span><strong>@p.Nome()</strong><br><span class="dica">@p.Explicacao()</span></span></label>
+      }
+    </fieldset>
     <label class="marcar"><input asp-for="Ativo"> Conta ativa</label>
     <div><button class="botao">Salvar conta</button></div>
   </form>

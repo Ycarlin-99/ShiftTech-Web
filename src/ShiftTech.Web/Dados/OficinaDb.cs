@@ -9,6 +9,7 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
     public DbSet<Veiculo> Veiculos => Set<Veiculo>();
     public DbSet<Peca> Pecas => Set<Peca>();
     public DbSet<OrdemServico> Ordens => Set<OrdemServico>();
+    public DbSet<Despesa> Despesas => Set<Despesa>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder config)
@@ -16,6 +17,7 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
         config.Properties<decimal>().HavePrecision(10, 2);
         config.Properties<StatusOrdem>().HaveConversion<string>().HaveMaxLength(30);
         config.Properties<TipoItem>().HaveConversion<string>().HaveMaxLength(10);
+        config.Properties<CategoriaDespesa>().HaveConversion<string>().HaveMaxLength(20);
         config.Properties<Perfil>().HaveConversion<string>().HaveMaxLength(20);
     }
 
@@ -55,6 +57,7 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
             {
                 t.HasCheckConstraint("CK_Peca_Estoque", "[Estoque] >= 0");
                 t.HasCheckConstraint("CK_Peca_Preco", "[Preco] >= 0");
+                t.HasCheckConstraint("CK_Peca_Custo", "[Custo] >= 0");
             });
             e.Property(p => p.Codigo).HasMaxLength(30);
             e.Property(p => p.Nome).HasMaxLength(120);
@@ -79,6 +82,7 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
             e.Property(o => o.CodigoAcompanhamento).HasMaxLength(24);
             e.HasIndex(o => o.CodigoAcompanhamento).IsUnique();
             e.HasIndex(o => o.Status);
+            e.HasIndex(o => o.EntregueEm);
             e.HasOne(o => o.Cliente).WithMany().OnDelete(DeleteBehavior.Restrict);
             e.HasOne(o => o.Veiculo).WithMany(v => v.Ordens).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(o => o.Responsavel).WithMany().OnDelete(DeleteBehavior.Restrict);
@@ -97,6 +101,14 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
         {
             e.ToTable("OrdemServicoHistorico");
             e.Property(h => h.Usuario).HasMaxLength(120);
+        });
+
+        modelo.Entity<Despesa>(e =>
+        {
+            e.ToTable("Despesa", t => t.HasCheckConstraint("CK_Despesa_Valor", "[Valor] > 0"));
+            e.Property(d => d.Descricao).HasMaxLength(150);
+            e.Property(d => d.Usuario).HasMaxLength(120);
+            e.HasIndex(d => d.Data);
         });
 
         modelo.Entity<Usuario>(e =>

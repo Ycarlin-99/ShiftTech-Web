@@ -14,11 +14,11 @@ public class UsuariosController(OficinaDb db, ServicoDeAcesso acesso) : OficinaC
     public async Task<IActionResult> Index() =>
         View(await db.Usuarios.AsNoTracking().OrderByDescending(u => u.Ativo).ThenBy(u => u.Nome).ToListAsync());
 
-    public IActionResult Novo() => View("Formulario", new UsuarioForm());
+    public IActionResult Novo() => View("Formulario", new UsuarioForm { Permissoes = Separar(Perfil.Atendente.Padrao()) });
 
     public async Task<IActionResult> Editar(int id) =>
         await db.Usuarios.FindAsync(id) is { } u
-            ? View("Formulario", new UsuarioForm { Id = u.Id, Nome = u.Nome, Email = u.Email, Perfil = u.Perfil, Ativo = u.Ativo })
+            ? View("Formulario", new UsuarioForm { Id = u.Id, Nome = u.Nome, Email = u.Email, Perfil = u.Perfil, Permissoes = Separar(u.Permissoes), Ativo = u.Ativo })
             : NotFound();
 
     [HttpPost]
@@ -37,11 +37,17 @@ public class UsuariosController(OficinaDb db, ServicoDeAcesso acesso) : OficinaC
         if (usuario is null)
             return NotFound();
 
-        if (usuario.Perfil != form.Perfil || usuario.Ativo != form.Ativo)
+        // O administrador já pode tudo: nada fica marcado, para não sobrar acesso se ele mudar de perfil.
+        var permissoes = form.Perfil == Perfil.Administrador
+            ? Permissao.Nenhuma
+            : form.Permissoes.Aggregate(Permissao.Nenhuma, (soma, p) => soma | p).Completar();
+
+        if (usuario.Perfil != form.Perfil || usuario.Ativo != form.Ativo || usuario.Permissoes != permissoes)
             usuario.SeloSeguranca = Usuario.NovoSelo();
         usuario.Nome = form.Nome.Trim();
         usuario.Email = form.Email.Trim().ToLowerInvariant();
         usuario.Perfil = form.Perfil;
+        usuario.Permissoes = permissoes;
         usuario.Ativo = form.Ativo;
         if (!string.IsNullOrEmpty(form.Senha))
         {
@@ -64,4 +70,7 @@ public class UsuariosController(OficinaDb db, ServicoDeAcesso acesso) : OficinaC
         Avisar(novo ? $"Conta de {usuario.Nome} criada." : "Conta atualizada.");
         return RedirectToAction(nameof(Index));
     }
+
+    private static List<Permissao> Separar(Permissao permissoes) =>
+        [.. PermissaoRegras.Individuais.Where(p => permissoes.HasFlag(p))];
 }

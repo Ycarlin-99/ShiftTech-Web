@@ -59,6 +59,8 @@ public class OrdemServico
     public IReadOnlyCollection<HistoricoOrdem> Historico => _historico;
 
     public decimal Total => MaoDeObra + _itens.Sum(i => i.Subtotal);
+    public decimal CustoPecas => _itens.Sum(i => i.Quantidade * (i.CustoUnitario ?? 0));
+    public bool TemPecaSemCusto => _itens.Any(i => i.Tipo == TipoItem.Peca && i.CustoUnitario is null);
 
     public bool PodeEditar => Status is not (StatusOrdem.Concluida or StatusOrdem.Entregue or StatusOrdem.Cancelada);
 
@@ -85,15 +87,17 @@ public class OrdemServico
         ExigirEditavel();
         peca.Retirar(quantidade, this, agora);
 
-        // O preço é copiado: reajustar o catálogo não muda orçamentos já feitos.
-        var igual = _itens.FirstOrDefault(i => i.Tipo == TipoItem.Peca && i.PecaId == peca.Id && i.Peca == peca && i.ValorUnitario == peca.Preco);
+        // Preço e custo são copiados: reajustar o catálogo não muda orçamentos nem lucros já apurados.
+        var igual = _itens.FirstOrDefault(i => i.Tipo == TipoItem.Peca && i.PecaId == peca.Id && i.Peca == peca
+            && i.ValorUnitario == peca.Preco && i.CustoUnitario == peca.Custo);
         if (igual is not null)
             igual.Somar(quantidade);
         else
             _itens.Add(ItemOrdem.DePeca(peca, quantidade));
     }
 
-    public void AdicionarServico(string descricao, decimal valor)
+    /// <summary>Sem valor, o serviço fica pendente até alguém com acesso aos preços definir quanto custa.</summary>
+    public void AdicionarServico(string descricao, decimal? valor)
     {
         ExigirEditavel();
         if (string.IsNullOrWhiteSpace(descricao))
@@ -101,6 +105,18 @@ public class OrdemServico
         if (valor < 0)
             throw new RegraDeNegocioException("O valor do serviço não pode ser negativo.");
         _itens.Add(ItemOrdem.DeServico(descricao.Trim(), valor));
+    }
+
+    public void DefinirValorDoServico(int itemId, decimal valor)
+    {
+        // Vale também para a OS concluída: o mecânico termina e o atendimento fecha o preço.
+        if (!PodeEditar && Status != StatusOrdem.Concluida)
+            ExigirEditavel();
+        if (valor < 0)
+            throw new RegraDeNegocioException("O valor do serviço não pode ser negativo.");
+        var item = _itens.FirstOrDefault(i => i.Id == itemId && i.ValorPendente)
+            ?? throw new RegraDeNegocioException("Este serviço não está mais esperando um valor.");
+        item.DefinirValor(valor);
     }
 
     public void RemoverItem(int itemId, DateTime agora)
@@ -119,6 +135,9 @@ public class OrdemServico
 
         if (novo == StatusOrdem.Concluida && string.IsNullOrWhiteSpace(Diagnostico))
             throw new RegraDeNegocioException("Preencha o diagnóstico antes de concluir a OS.");
+
+        if (novo == StatusOrdem.Entregue && _itens.Any(i => i.ValorPendente))
+            throw new RegraDeNegocioException("Há serviço sem valor definido. Informe o valor antes de entregar o veículo.");
 
         if (novo == StatusOrdem.Cancelada)
             foreach (var item in _itens)
@@ -179,6 +198,12 @@ public class ItemOrdem
     public int Quantidade { get; private set; }
     public decimal ValorUnitario { get; private set; }
 
+    /// <summary>Serviço lançado por quem não vê preços, à espera do valor.</summary>
+    public bool ValorPendente { get; private set; }
+
+    /// <summary>Custo da peça no momento do uso. Nulo em serviços e em peças sem custo informado.</summary>
+    public decimal? CustoUnitario { get; private set; }
+
     public decimal Subtotal => Quantidade * ValorUnitario;
 
     internal static ItemOrdem DePeca(Peca peca, int quantidade) => new()
@@ -188,18 +213,26 @@ public class ItemOrdem
         Peca = peca,
         Descricao = peca.Nome,
         Quantidade = quantidade,
-        ValorUnitario = peca.Preco
+        ValorUnitario = peca.Preco,
+        CustoUnitario = peca.Custo
     };
 
-    internal static ItemOrdem DeServico(string descricao, decimal valor) => new()
+    internal static ItemOrdem DeServico(string descricao, decimal? valor) => new()
     {
         Tipo = TipoItem.Servico,
         Descricao = descricao,
         Quantidade = 1,
-        ValorUnitario = valor
+        ValorUnitario = valor ?? 0,
+        ValorPendente = valor is null
     };
 
     internal void Somar(int quantidade) => Quantidade += quantidade;
+
+    internal void DefinirValor(decimal valor)
+    {
+        ValorUnitario = valor;
+        ValorPendente = false;
+    }
 }
 
 public class HistoricoOrdem

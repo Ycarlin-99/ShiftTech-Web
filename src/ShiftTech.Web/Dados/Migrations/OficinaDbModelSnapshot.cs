@@ -78,6 +78,46 @@ namespace ShiftTech.Web.Dados.Migrations
                     b.ToTable("Cliente", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftTech.Core.Despesa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Data");
+
+                    b.ToTable("Despesa", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Despesa_Valor", "[Valor] > 0");
+                        });
+                });
+
             modelBuilder.Entity("ShiftTech.Core.HistoricoOrdem", b =>
                 {
                     b.Property<int>("Id")
@@ -121,6 +161,10 @@ namespace ShiftTech.Web.Dados.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("CustoUnitario")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<string>("Descricao")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -139,6 +183,9 @@ namespace ShiftTech.Web.Dados.Migrations
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
+
+                    b.Property<bool>("ValorPendente")
+                        .HasColumnType("bit");
 
                     b.Property<decimal>("ValorUnitario")
                         .HasPrecision(10, 2)
@@ -250,6 +297,8 @@ namespace ShiftTech.Web.Dados.Migrations
                     b.HasIndex("CodigoAcompanhamento")
                         .IsUnique();
 
+                    b.HasIndex("EntregueEm");
+
                     b.HasIndex("ResponsavelId");
 
                     b.HasIndex("Status");
@@ -271,6 +320,10 @@ namespace ShiftTech.Web.Dados.Migrations
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal?>("Custo")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<int>("Estoque")
                         .HasColumnType("int");
@@ -300,6 +353,8 @@ namespace ShiftTech.Web.Dados.Migrations
 
                     b.ToTable("Peca", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Peca_Custo", "[Custo] >= 0");
+
                             t.HasCheckConstraint("CK_Peca_Estoque", "[Estoque] >= 0");
 
                             t.HasCheckConstraint("CK_Peca_Preco", "[Preco] >= 0");
@@ -337,6 +392,9 @@ namespace ShiftTech.Web.Dados.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Permissoes")
+                        .HasColumnType("int");
 
                     b.Property<string>("SeloSeguranca")
                         .IsRequired()

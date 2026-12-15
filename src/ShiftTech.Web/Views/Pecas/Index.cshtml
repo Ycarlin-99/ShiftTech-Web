@@ -2,10 +2,12 @@
 @{
   ViewData["Title"] = "Peças e estoque";
   bool baixo = ViewBag.Baixo;
+  var valores = User.Pode(Permissao.VerValores);
+  var custos = User.Pode(Permissao.VerFinanceiro);
 }
 <header class="topo">
   <div><h1>Peças e estoque</h1></div>
-  @if (User.FazAtendimento())
+  @if (User.Pode(Permissao.AlterarPrecos))
   {
     <a class="botao" asp-action="Nova">Cadastrar peça</a>
   }
@@ -23,14 +25,21 @@
   else
   {
     <table class="tabela">
-      <thead><tr><th>Código</th><th>Peça</th><th class="direita">Preço</th><th class="direita">Mínimo</th><th class="direita">Em estoque</th></tr></thead>
+      <thead><tr><th>Código</th><th>Peça</th>@if (custos) { <th class="direita">Custo</th> }@if (valores) { <th class="direita">Preço</th> }<th class="direita">Mínimo</th><th class="direita">Em estoque</th></tr></thead>
       <tbody>
         @foreach (var p in Model.Pagina.Itens)
         {
           <tr>
             <td data-nome="Código" class="numero">@p.Codigo</td>
             <td data-nome="Peça"><a asp-action="Detalhes" asp-route-id="@p.Id">@p.Nome</a></td>
-            <td data-nome="Preço" class="direita numero">@p.Preco.ToString("C")</td>
+            @if (custos)
+            {
+              <td data-nome="Custo" class="direita numero">@(p.Custo?.ToString("C") ?? "Não informado")</td>
+            }
+            @if (valores)
+            {
+              <td data-nome="Preço" class="direita numero">@p.Preco.ToString("C")</td>
+            }
             <td data-nome="Mínimo" class="direita numero">@p.EstoqueMinimo</td>
             <td data-nome="Em estoque" class="direita numero"><span class="@(p.EstoqueBaixo ? "atraso" : null)">@p.Estoque@(p.EstoqueBaixo ? " (repor)" : "")</span></td>
           </tr>

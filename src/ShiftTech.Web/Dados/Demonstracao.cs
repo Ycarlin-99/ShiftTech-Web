@@ -24,7 +24,7 @@ public static class Demonstracao
 
         var agora = relogio.Agora;
 
-        var usuarios = Contas.Select(c => new Usuario { Nome = c.Nome, Email = c.Email, Perfil = c.Perfil }).ToList();
+        var usuarios = Contas.Select(c => new Usuario { Nome = c.Nome, Email = c.Email, Perfil = c.Perfil, Permissoes = c.Perfil == Perfil.Administrador ? Permissao.Nenhuma : c.Perfil.Padrao() }).ToList();
         usuarios.Add(new Usuario { Nome = "Tiago Nunes", Email = "tiago@shifttech.exemplo", Perfil = Perfil.Mecanico });
         foreach (var usuario in usuarios)
             usuario.SenhaHash = hasher.HashPassword(usuario, Senha);
@@ -64,23 +64,23 @@ public static class Demonstracao
         var onix = NovoVeiculo(bruno, "GBP6F40", "Chevrolet", "Onix", 2020, "Prata", "1.0 Turbo", "Flex");
         NovoVeiculo(ana, "BTR3390", "Chevrolet", "Corsa", 2009, "Azul", "1.4", "Flex");
 
-        Peca NovaPeca(string codigo, string nome, decimal preco, int minimo, int estoque)
+        Peca NovaPeca(string codigo, string nome, decimal preco, decimal custo, int minimo, int estoque)
         {
             var peca = new Peca { Codigo = codigo, Nome = nome, Preco = preco, EstoqueMinimo = minimo };
-            peca.DarEntrada(estoque, "Estoque inicial", agora.AddDays(-60));
+            peca.DarEntrada(estoque, "Estoque inicial", agora.AddDays(-100), custo);
             db.Pecas.Add(peca);
             return peca;
         }
 
-        var pastilha = NovaPeca("FRE-010", "Jogo de pastilhas dianteiras", 149.90m, 3, 8);
-        var disco = NovaPeca("FRE-020", "Par de discos de freio", 289.00m, 2, 7);
-        var oleo = NovaPeca("LUB-001", "Óleo 5W30 sintético (litro)", 46.50m, 12, 40);
-        var filtroOleo = NovaPeca("FIL-001", "Filtro de óleo", 38.90m, 5, 14);
-        NovaPeca("FIL-002", "Filtro de ar", 54.00m, 4, 3);
-        var bucha = NovaPeca("SUS-110", "Bucha da bandeja", 62.00m, 4, 12);
-        var embreagem = NovaPeca("EMB-300", "Kit de embreagem", 689.00m, 1, 4);
-        NovaPeca("ARR-040", "Bomba d'água", 214.00m, 1, 1);
-        NovaPeca("ELE-200", "Bateria 60 Ah", 459.00m, 2, 5);
+        var pastilha = NovaPeca("FRE-010", "Jogo de pastilhas dianteiras", 149.90m, 92.00m, 3, 10);
+        var disco = NovaPeca("FRE-020", "Par de discos de freio", 289.00m, 178.00m, 2, 8);
+        var oleo = NovaPeca("LUB-001", "Óleo 5W30 sintético (litro)", 46.50m, 28.90m, 12, 61);
+        var filtroOleo = NovaPeca("FIL-001", "Filtro de óleo", 38.90m, 19.50m, 5, 19);
+        var filtroAr = NovaPeca("FIL-002", "Filtro de ar", 54.00m, 29.00m, 4, 6);
+        var bucha = NovaPeca("SUS-110", "Bucha da bandeja", 62.00m, 34.00m, 4, 16);
+        var embreagem = NovaPeca("EMB-300", "Kit de embreagem", 689.00m, 455.00m, 1, 5);
+        var bomba = NovaPeca("ARR-040", "Bomba d'água", 214.00m, 128.00m, 1, 2);
+        var bateria = NovaPeca("ELE-200", "Bateria 60 Ah", 459.00m, 318.00m, 2, 7);
 
         var (carla, rafael, tiago) = (usuarios[1], usuarios[2], usuarios[3]);
         await db.SaveChangesAsync();
@@ -100,6 +100,48 @@ public static class Demonstracao
         {
             foreach (var (status, horas) in passos)
                 ordem.AlterarStatus(status, usuario.Nome, ordem.AbertaEm.AddHours(horas));
+        }
+
+        // Serviços já entregues nos últimos meses, para o financeiro ter o que mostrar.
+        (Veiculo Veiculo, string Problema, string Diagnostico, int Dias, decimal MaoDeObra, Usuario Mecanico, (Peca Peca, int Quantidade)[] Pecas)[] anteriores =
+        [
+            (uno, "Revisão geral antes de viajar", "Óleo, filtros e velas trocados.", 84, 620, rafael, [(oleo, 4), (filtroOleo, 1), (filtroAr, 1)]),
+            (hilux, "Vazamento de óleo no motor", "Junta da tampa de válvulas ressecada.", 77, 980, tiago, [(oleo, 7), (filtroOleo, 1)]),
+            (strada, "Barulho ao passar em lombada", "Buchas gastas e amortecedores revisados.", 70, 540, rafael, [(bucha, 2)]),
+            (master, "Embreagem pesada", "Kit de embreagem no fim.", 62, 1150, tiago, [(embreagem, 1)]),
+            (gol, "Não dá partida de manhã", "Bateria sem carga.", 55, 90, rafael, [(bateria, 1)]),
+            (onix, "Luz do motor acesa", "Sensor de oxigênio limpo e chicote refeito.", 48, 760, tiago, []),
+            (fiorino, "Revisão da frota", "Óleo e filtros trocados. Freios regulados.", 43, 680, rafael, [(oleo, 4), (filtroOleo, 1), (filtroAr, 1)]),
+            (hilux, "Freio dianteiro gasto", "Discos e pastilhas trocados.", 37, 890, rafael, [(disco, 1), (pastilha, 1)]),
+            (ka, "Motor esquentando", "Bomba d'água com folga.", 33, 720, tiago, [(bomba, 1)]),
+            (renegade, "Suspensão batendo", "Buchas trocadas e suspensão reapertada.", 28, 830, tiago, [(bucha, 2)]),
+            (master, "Revisão dos 90.000 km", "Óleo e filtros trocados. Correias em bom estado.", 18, 1240, rafael, [(oleo, 6), (filtroOleo, 2), (filtroAr, 1)]),
+            (strada, "Bateria descarregando", "Bateria trocada e alternador recondicionado.", 12, 940, tiago, [(bateria, 1), (pastilha, 1)])
+        ];
+        foreach (var a in anteriores)
+        {
+            var ordem = Abrir(a.Veiculo, a.Problema, a.Dias, 2, a.Mecanico);
+            Detalhar(ordem, a.Diagnostico, a.MaoDeObra, a.Mecanico);
+            foreach (var (peca, quantidade) in a.Pecas)
+                ordem.AdicionarPeca(peca, quantidade, ordem.AbertaEm);
+            Avancar(ordem, a.Mecanico, (StatusOrdem.EmAndamento, 3), (StatusOrdem.Concluida, 25));
+            Avancar(ordem, carla, (StatusOrdem.Entregue, 28));
+        }
+
+        var hoje = relogio.Hoje;
+        for (var mes = 0; mes < 3; mes++)
+        {
+            var dia = new DateOnly(hoje.Year, hoje.Month, 1).AddMonths(-mes);
+            void Gastar(string descricao, CategoriaDespesa categoria, decimal valor, int noDia)
+            {
+                var data = dia.AddDays(noDia - 1);
+                if (data <= hoje)
+                    db.Despesas.Add(new Despesa(descricao, categoria, valor, data, usuarios[0].Nome, hoje));
+            }
+            Gastar("Aluguel do galpão", CategoriaDespesa.Aluguel, 900, 5);
+            Gastar("Conta de luz", CategoriaDespesa.Contas, 238.40m + 12 * mes, 8);
+            Gastar("Internet e telefone", CategoriaDespesa.Contas, 119.90m, 10);
+            Gastar("Descarte de óleo usado", CategoriaDespesa.Outros, 85, 12);
         }
 
         var entregue1 = Abrir(civic, "Revisão dos 60.000 km", 24, 2, tiago);

@@ -32,7 +32,7 @@
       <tbody>
         @foreach (var i in Model.Itens.OrderBy(i => i.Id))
         {
-          <tr><td data-nome="Item">@i.Descricao</td><td data-nome="Quantidade" class="direita numero">@i.Quantidade</td><td data-nome="Unitário" class="direita numero">@i.ValorUnitario.ToString("C")</td><td data-nome="Subtotal" class="direita numero">@i.Subtotal.ToString("C")</td></tr>
+          <tr><td data-nome="Item">@i.Descricao</td><td data-nome="Quantidade" class="direita numero">@i.Quantidade</td><td data-nome="Unitário" class="direita numero">@(i.ValorPendente ? "A definir" : i.ValorUnitario.ToString("C"))</td><td data-nome="Subtotal" class="direita numero">@(i.ValorPendente ? "A definir" : i.Subtotal.ToString("C"))</td></tr>
         }
         <tr><td data-nome="Item">Mão de obra</td><td></td><td></td><td data-nome="Subtotal" class="direita numero">@Model.MaoDeObra.ToString("C")</td></tr>
       </tbody>

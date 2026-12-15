@@ -1,6 +1,7 @@
 @model OrdemTela
 @{
   var o = Model.Ordem;
+  var valores = User.Pode(Permissao.VerValores);
   ViewData["Title"] = $"OS {o.Id}";
   var link = Url.Action("Acompanhar", "Publico", new { codigo = o.CodigoAcompanhamento }, Context.Request.Scheme);
 }
@@ -14,7 +15,10 @@
     }
   </div>
   <div class="acoes">
-    <a class="botao leve" asp-action="Imprimir" asp-route-id="@o.Id" target="_blank">Imprimir</a>
+    @if (valores)
+    {
+      <a class="botao leve" asp-action="Imprimir" asp-route-id="@o.Id" target="_blank">Imprimir</a>
+    }
     <form class="acoes" asp-action="AlterarStatus" asp-route-id="@o.Id" method="post">
       @{ var primeiro = true; }
       @foreach (var proximo in o.Status.ProximosPassos())
@@ -69,12 +73,12 @@
       <header><h2>Peças e serviços</h2></header>
       @if (o.Itens.Count == 0)
       {
-        <p class="vazio">Nenhum item ainda. @(o.PodeEditar ? "Adicione abaixo as peças e os serviços do orçamento." : "")</p>
+        <p class="vazio">Nenhum item ainda. @(o.PodeEditar ? "Adicione abaixo as peças e os serviços." : "")</p>
       }
       <table class="tabela">
         @if (o.Itens.Count > 0)
         {
-          <thead><tr><th>Descrição</th><th class="direita">Qtd.</th><th class="direita">Unitário</th><th class="direita">Subtotal</th>@if (o.PodeEditar) { <th><span class="so-leitor">Ações</span></th> }</tr></thead>
+          <thead><tr><th>Descrição</th><th class="direita">Qtd.</th>@if (valores) { <th class="direita">Unitário</th><th class="direita">Subtotal</th> }@if (o.PodeEditar) { <th><span class="so-leitor">Ações</span></th> }</tr></thead>
         }
         <tbody>
           @foreach (var i in o.Itens.OrderBy(i => i.Id))
@@ -82,8 +86,21 @@
             <tr>
               <td data-nome="@(i.Tipo == TipoItem.Peca ? "Peça" : "Serviço")">@i.Descricao</td>
               <td data-nome="Quantidade" class="direita numero">@i.Quantidade</td>
-              <td data-nome="Unitário" class="direita numero">@i.ValorUnitario.ToString("C")</td>
-              <td data-nome="Subtotal" class="direita numero">@i.Subtotal.ToString("C")</td>
+              @if (valores && i.ValorPendente && (o.PodeEditar || o.Status == StatusOrdem.Concluida))
+              {
+                <td data-nome="Valor" class="direita" colspan="2">
+                  <form class="definir" asp-action="DefinirValor" asp-route-id="@o.Id" method="post">
+                    <input type="hidden" name="itemId" value="@i.Id">
+                    <input name="valor" inputmode="decimal" placeholder="0,00" required aria-label="Valor de @i.Descricao">
+                    <button class="botao pequeno">Definir valor</button>
+                  </form>
+                </td>
+              }
+              else if (valores)
+              {
+                <td data-nome="Unitário" class="direita numero">@(i.ValorPendente ? "A definir" : i.ValorUnitario.ToString("C"))</td>
+                <td data-nome="Subtotal" class="direita numero">@(i.ValorPendente ? "A definir" : i.Subtotal.ToString("C"))</td>
+              }
               @if (o.PodeEditar)
               {
                 <td class="direita">
@@ -96,10 +113,13 @@
             </tr>
           }
         </tbody>
+        @if (valores)
+        {
         <tfoot>
           <tr><td colspan="3" class="direita">Mão de obra</td><td class="direita numero">@o.MaoDeObra.ToString("C")</td>@if (o.PodeEditar) { <td class="so-largo"></td> }</tr>
           <tr class="total"><td colspan="3" class="direita">Total</td><td class="direita numero">@o.Total.ToString("C")</td>@if (o.PodeEditar) { <td class="so-largo"></td> }</tr>
         </tfoot>
+        }
       </table>
 
       @if (o.PodeEditar)
@@ -111,16 +131,19 @@
               <option value="">Escolha uma peça</option>
               @foreach (var p in Model.Pecas)
               {
-                <option value="@p.Id" disabled="@(p.Estoque == 0)">@p.Nome, @p.Preco.ToString("C") (@p.Estoque em estoque)</option>
+                <option value="@p.Id" disabled="@(p.Estoque == 0)">@p.Nome@(valores ? $", {p.Preco:C}" : "") (@p.Estoque em estoque)</option>
               }
             </select>
           </div>
           <div class="campo"><label for="quantidade">Quantidade</label><input id="quantidade" name="quantidade" type="number" min="1" value="1" required></div>
           <button class="botao leve">Adicionar peça</button>
         </form>
-        <form class="adicionar" asp-action="AdicionarServico" asp-route-id="@o.Id" method="post">
+        <form class="adicionar @(valores ? null : "sem-valor")" asp-action="AdicionarServico" asp-route-id="@o.Id" method="post">
           <div class="campo"><label for="descricao">Serviço avulso</label><input id="descricao" name="descricao" maxlength="200" placeholder="Alinhamento, por exemplo" required></div>
-          <div class="campo"><label for="valor">Valor (R$)</label><input id="valor" name="valor" inputmode="decimal" placeholder="0,00" required></div>
+          @if (valores)
+          {
+            <div class="campo"><label for="valor">Valor (R$)</label><input id="valor" name="valor" inputmode="decimal" placeholder="0,00" required></div>
+          }
           <button class="botao leve">Adicionar serviço</button>
         </form>
       }
@@ -135,7 +158,10 @@
           <div class="campo"><label asp-for="Form.Diagnostico"></label><textarea asp-for="Form.Diagnostico"></textarea><span asp-validation-for="Form.Diagnostico"></span></div>
           <div class="campo"><label asp-for="Form.Observacoes"></label><textarea asp-for="Form.Observacoes"></textarea><span class="dica">O cliente não vê estas observações.</span><span asp-validation-for="Form.Observacoes"></span></div>
           <div class="linha">
+            @if (valores)
+            {
             <div class="campo"><label asp-for="Form.MaoDeObra"></label><input asp-for="Form.MaoDeObra" type="text" inputmode="decimal"><span asp-validation-for="Form.MaoDeObra"></span></div>
+            }
             <div class="campo"><label asp-for="Form.Previsao"></label><input asp-for="Form.Previsao" type="date" asp-format="{0:yyyy-MM-dd}"><span asp-validation-for="Form.Previsao"></span></div>
             <div class="campo"><label asp-for="Form.ResponsavelId"></label>
               <select asp-for="Form.ResponsavelId" asp-items="@(new SelectList(Model.Mecanicos, "Id", "Nome"))"><option value="">A definir</option></select></div>
@@ -163,6 +189,21 @@
   </div>
 
   <div class="pilha">
+    @if (User.Pode(Permissao.VerFinanceiro))
+    {
+      <section class="folha">
+        <h2>Lucro da OS</h2>
+        <dl class="ficha">
+          <div><dt>Total cobrado</dt><dd class="numero">@o.Total.ToString("C")</dd></div>
+          <div><dt>Custo das peças</dt><dd class="numero">@o.CustoPecas.ToString("C")</dd></div>
+          <div><dt>Lucro, antes das despesas</dt><dd class="numero">@((o.Total - o.CustoPecas).ToString("C"))</dd></div>
+        </dl>
+        @if (o.TemPecaSemCusto)
+        {
+          <p class="aviso atencao">Há peça sem custo informado, então o lucro real é menor.</p>
+        }
+      </section>
+    }
     <section class="folha">
       <h2>Histórico</h2>
       <ol class="tempo">
