@@ -1,7 +1,6 @@
-@model ListaTela<Peca>
+@model PecasTela
 @{
   ViewData["Title"] = "Peças e estoque";
-  bool baixo = ViewBag.Baixo;
   var valores = User.Pode(Permissao.VerValores);
   var custos = User.Pode(Permissao.VerFinanceiro);
 }
@@ -12,20 +11,26 @@
     <a class="botao" asp-action="Nova">Cadastrar peça</a>
   }
 </header>
+<partial name="_AbasPecas" />
 <section class="folha">
   <form class="filtros" method="get">
     <div class="campo"><label for="busca">Buscar</label><input id="busca" name="busca" type="search" value="@Model.Busca" placeholder="Nome ou código"></div>
-    <label class="marcar botao leve"><input type="checkbox" name="baixo" value="true" checked="@baixo"> Só para repor</label>
+    <div class="campo curto"><label for="mostrar">Mostrar</label>
+      <select id="mostrar" name="mostrar">
+        <option value="Todas" selected="@(Model.Mostrar == FiltroEstoque.Todas)">Todas</option>
+        <option value="Disponiveis" selected="@(Model.Mostrar == FiltroEstoque.Disponiveis)">Só disponíveis</option>
+        <option value="Repor" selected="@(Model.Mostrar == FiltroEstoque.Repor)">Só para repor</option>
+      </select></div>
     <button class="botao leve">Filtrar</button>
   </form>
   @if (Model.Pagina.Itens.Count == 0)
   {
-    <p class="vazio">@(baixo ? "Nenhuma peça precisa de reposição." : "Nenhuma peça encontrada.")</p>
+    <p class="vazio">@(Model.Mostrar == FiltroEstoque.Repor ? "Nenhuma peça precisa de reposição." : "Nenhuma peça encontrada.")</p>
   }
   else
   {
     <table class="tabela">
-      <thead><tr><th>Código</th><th>Peça</th>@if (custos) { <th class="direita">Custo</th> }@if (valores) { <th class="direita">Preço</th> }<th class="direita">Mínimo</th><th class="direita">Em estoque</th></tr></thead>
+      <thead><tr><th>Código</th><th>Peça</th>@if (custos) { <th class="direita">Custo</th> }@if (valores) { <th class="direita">Preço</th> }<th class="direita">Mínimo</th><th class="direita">A caminho</th><th class="direita">Em estoque</th></tr></thead>
       <tbody>
         @foreach (var p in Model.Pagina.Itens)
         {
@@ -41,6 +46,7 @@
               <td data-nome="Preço" class="direita numero">@p.Preco.ToString("C")</td>
             }
             <td data-nome="Mínimo" class="direita numero">@p.EstoqueMinimo</td>
+            <td data-nome="A caminho" class="direita numero">@Model.ACaminho.GetValueOrDefault(p.Id)</td>
             <td data-nome="Em estoque" class="direita numero"><span class="@(p.EstoqueBaixo ? "atraso" : null)">@p.Estoque@(p.EstoqueBaixo ? " (repor)" : "")</span></td>
           </tr>
         }

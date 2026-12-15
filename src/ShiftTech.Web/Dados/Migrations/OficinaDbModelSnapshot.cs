@@ -78,6 +78,74 @@ namespace ShiftTech.Web.Dados.Migrations
                     b.ToTable("Cliente", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftTech.Core.Compra", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CompradaEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CompradaPor")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<decimal?>("CustoUnitario")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("Fornecedor")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("PecaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("PedidaEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PedidaPor")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("RecebidaEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecebidaPor")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PecaId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'ParaComprar'");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Compra", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Compra_Quantidade", "[Quantidade] > 0");
+                        });
+                });
+
             modelBuilder.Entity("ShiftTech.Core.Despesa", b =>
                 {
                     b.Property<int>("Id")
@@ -462,6 +530,17 @@ namespace ShiftTech.Web.Dados.Migrations
                         .IsUnique();
 
                     b.ToTable("Veiculo", (string)null);
+                });
+
+            modelBuilder.Entity("ShiftTech.Core.Compra", b =>
+                {
+                    b.HasOne("ShiftTech.Core.Peca", "Peca")
+                        .WithMany()
+                        .HasForeignKey("PecaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Peca");
                 });
 
             modelBuilder.Entity("ShiftTech.Core.HistoricoOrdem", b =>

@@ -10,7 +10,7 @@ namespace ShiftTech.Web.Controllers;
 
 public class PecasController(OficinaDb db, Relogio relogio) : OficinaController
 {
-    public async Task<IActionResult> Index(string? busca, bool baixo = false, int pagina = 1)
+    public async Task<IActionResult> Index(string? busca, FiltroEstoque mostrar = FiltroEstoque.Todas, int pagina = 1)
     {
         var consulta = db.Pecas.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(busca))
@@ -18,10 +18,14 @@ public class PecasController(OficinaDb db, Relogio relogio) : OficinaController
             var texto = busca.Trim();
             consulta = consulta.Where(p => p.Nome.Contains(texto) || p.Codigo.Contains(texto));
         }
-        if (baixo)
-            consulta = consulta.Where(p => p.Estoque <= p.EstoqueMinimo);
-        ViewBag.Baixo = baixo;
-        return View(new ListaTela<Peca>(await consulta.OrderBy(p => p.Nome).ThenBy(p => p.Id).PaginarAsync(pagina), busca));
+        consulta = mostrar switch
+        {
+            FiltroEstoque.Disponiveis => consulta.Where(p => p.Estoque > 0),
+            FiltroEstoque.Repor => consulta.Where(p => p.Estoque <= p.EstoqueMinimo),
+            _ => consulta
+        };
+        var pecas = await consulta.OrderBy(p => p.Nome).ThenBy(p => p.Id).PaginarAsync(pagina);
+        return View(new PecasTela(pecas, busca, mostrar, await db.ACaminhoAsync()));
     }
 
     [Authorize(Policy = Politicas.Precos)]
@@ -134,6 +138,6 @@ public class PecasController(OficinaDb db, Relogio relogio) : OficinaController
     {
         var movimentos = await db.Set<MovimentoEstoque>().AsNoTracking()
             .Where(m => m.PecaId == peca.Id).OrderByDescending(m => m.Id).Take(30).ToListAsync();
-        return View("Detalhes", new PecaTela(peca, form, movimentos));
+        return View("Detalhes", new PecaTela(peca, form, movimentos, (await db.ACaminhoAsync()).GetValueOrDefault(peca.Id)));
     }
 }

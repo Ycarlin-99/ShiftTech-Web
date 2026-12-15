@@ -27,8 +27,8 @@ public class PainelController(OficinaDb db, Relogio relogio) : OficinaController
         var mes = User.Pode(Permissao.VerFinanceiro)
             ? (await db.ResultadosAsync(inicioDoMes, inicioDoMes)).Meses.Single().Resultado
             : null;
-        var pecasBaixas = await db.Pecas.CountAsync(p => p.Estoque <= p.EstoqueMinimo);
+        var paraComprar = (await db.ParaComprarAsync()).Count;
 
-        return View(new PainelTela(cartoes, mes, pecasBaixas, hoje));
+        return View(new PainelTela(cartoes, mes, paraComprar, hoje));
     }
 }

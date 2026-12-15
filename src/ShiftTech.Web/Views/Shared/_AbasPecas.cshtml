@@ -1,0 +1,9 @@
+@{
+  var rota = $"{ViewContext.RouteData.Values["controller"]}/{ViewContext.RouteData.Values["action"]}";
+  string? Atual(string r) => r == rota ? "page" : null;
+}
+<nav class="abas" aria-label="Peças">
+  <a asp-controller="Pecas" asp-action="Index" asp-route-id="" aria-current="@Atual("Pecas/Index")">Em estoque</a>
+  <a asp-controller="Compras" asp-action="Index" asp-route-id="" aria-current="@Atual("Compras/Index")">Para comprar</a>
+  <a asp-controller="Compras" asp-action="Compradas" asp-route-id="" aria-current="@Atual("Compras/Compradas")">Compradas</a>
+</nav>

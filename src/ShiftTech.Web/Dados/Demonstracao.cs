@@ -67,14 +67,15 @@ public static class Demonstracao
         Peca NovaPeca(string codigo, string nome, decimal preco, decimal custo, int minimo, int estoque)
         {
             var peca = new Peca { Codigo = codigo, Nome = nome, Preco = preco, EstoqueMinimo = minimo };
-            peca.DarEntrada(estoque, "Estoque inicial", agora.AddDays(-100), custo);
+            if (estoque > 0)
+                peca.DarEntrada(estoque, "Estoque inicial", agora.AddDays(-100), custo);
             db.Pecas.Add(peca);
             return peca;
         }
 
         var pastilha = NovaPeca("FRE-010", "Jogo de pastilhas dianteiras", 149.90m, 92.00m, 3, 10);
         var disco = NovaPeca("FRE-020", "Par de discos de freio", 289.00m, 178.00m, 2, 8);
-        var oleo = NovaPeca("LUB-001", "Óleo 5W30 sintético (litro)", 46.50m, 28.90m, 12, 61);
+        var oleo = NovaPeca("LUB-001", "Óleo 5W30 sintético (litro)", 46.50m, 28.90m, 12, 49);
         var filtroOleo = NovaPeca("FIL-001", "Filtro de óleo", 38.90m, 19.50m, 5, 19);
         var filtroAr = NovaPeca("FIL-002", "Filtro de ar", 54.00m, 29.00m, 4, 6);
         var bucha = NovaPeca("SUS-110", "Bucha da bandeja", 62.00m, 34.00m, 4, 16);
@@ -82,7 +83,22 @@ public static class Demonstracao
         var bomba = NovaPeca("ARR-040", "Bomba d'água", 214.00m, 128.00m, 1, 2);
         var bateria = NovaPeca("ELE-200", "Bateria 60 Ah", 459.00m, 318.00m, 2, 7);
 
+        var radiador = NovaPeca("ARR-050", "Radiador", 520.00m, 345.00m, 0, 0);
+
         var (carla, rafael, tiago) = (usuarios[1], usuarios[2], usuarios[3]);
+
+        // Uma compra em cada etapa: recebida, a caminho e só pedida.
+        Compra Pedir(Peca peca, int quantidade, string? observacao, Usuario quem, int diasAtras)
+        {
+            var compra = new Compra(peca, quantidade, observacao, quem.Nome, agora.AddDays(-diasAtras));
+            db.Compras.Add(compra);
+            return compra;
+        }
+        var compraOleo = Pedir(oleo, 12, null, carla, 13);
+        compraOleo.RegistrarCompra(12, "Lubrificantes Bebedouro", 28.90m, carla.Nome, agora.AddDays(-12));
+        compraOleo.Receber(null, carla.Nome, agora.AddDays(-10));
+        Pedir(radiador, 1, "Uno com vazamento", tiago, 3).RegistrarCompra(1, "Distribuidora Paulista", 345, carla.Nome, agora.AddDays(-2));
+        Pedir(bucha, 4, "Duas suspensões agendadas", rafael, 1);
         await db.SaveChangesAsync();
 
         OrdemServico Abrir(Veiculo veiculo, string problema, int diasAtras, int prazo, Usuario? mecanico)

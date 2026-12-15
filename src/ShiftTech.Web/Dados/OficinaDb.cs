@@ -9,6 +9,7 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
     public DbSet<Veiculo> Veiculos => Set<Veiculo>();
     public DbSet<Peca> Pecas => Set<Peca>();
     public DbSet<OrdemServico> Ordens => Set<OrdemServico>();
+    public DbSet<Compra> Compras => Set<Compra>();
     public DbSet<Despesa> Despesas => Set<Despesa>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
 
@@ -17,6 +18,7 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
         config.Properties<decimal>().HavePrecision(10, 2);
         config.Properties<StatusOrdem>().HaveConversion<string>().HaveMaxLength(30);
         config.Properties<TipoItem>().HaveConversion<string>().HaveMaxLength(10);
+        config.Properties<StatusCompra>().HaveConversion<string>().HaveMaxLength(20);
         config.Properties<CategoriaDespesa>().HaveConversion<string>().HaveMaxLength(20);
         config.Properties<Perfil>().HaveConversion<string>().HaveMaxLength(20);
     }
@@ -101,6 +103,22 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
         {
             e.ToTable("OrdemServicoHistorico");
             e.Property(h => h.Usuario).HasMaxLength(120);
+        });
+
+        modelo.Entity<Compra>(e =>
+        {
+            e.ToTable("Compra", t => t.HasCheckConstraint("CK_Compra_Quantidade", "[Quantidade] > 0"));
+            e.Property(c => c.Observacao).HasMaxLength(100);
+            e.Property(c => c.Fornecedor).HasMaxLength(100);
+            e.Property(c => c.PedidaPor).HasMaxLength(120);
+            e.Property(c => c.CompradaPor).HasMaxLength(120);
+            e.Property(c => c.RecebidaPor).HasMaxLength(120);
+            e.HasIndex(c => c.Status);
+            // Cada peça tem no máximo um pedido esperando compra.
+            e.HasIndex(c => c.PecaId).IsUnique().HasFilter("[Status] = 'ParaComprar'");
+            // Evita receber duas vezes se dois cliques chegarem juntos.
+            e.Property(c => c.Status).IsConcurrencyToken();
+            e.HasOne(c => c.Peca).WithMany().OnDelete(DeleteBehavior.Restrict);
         });
 
         modelo.Entity<Despesa>(e =>

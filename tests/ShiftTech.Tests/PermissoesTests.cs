@@ -19,7 +19,7 @@ public class PermissoesTests(Oficina oficina) : IClassFixture<Oficina>
         var mecanico = await oficina.EntrarAsync(Perfil.Mecanico);
         var aberta = await OrdemAsync(StatusOrdem.EmAndamento);
         var entregue = await OrdemAsync(StatusOrdem.Entregue);
-        foreach (var pagina in new[] { "/", "/ordens", $"/ordens/detalhes/{aberta}", $"/ordens/detalhes/{entregue}", "/veiculos/detalhes/1", "/pecas", "/pecas/detalhes/1" })
+        foreach (var pagina in new[] { "/", "/ordens", $"/ordens/detalhes/{aberta}", $"/ordens/detalhes/{entregue}", "/veiculos/detalhes/1", "/pecas", "/pecas/detalhes/1", "/compras", "/compras/compradas" })
             Assert.DoesNotContain("R$", await LerAsync(mecanico, pagina));
     }
 
@@ -29,7 +29,7 @@ public class PermissoesTests(Oficina oficina) : IClassFixture<Oficina>
         var atendente = await oficina.EntrarAsync(Perfil.Atendente);
         Assert.Contains("R$", await LerAsync(atendente, "/pecas/detalhes/1"));
         var entregue = await OrdemAsync(StatusOrdem.Entregue);
-        foreach (var pagina in new[] { "/", "/pecas", "/pecas/detalhes/1", $"/ordens/detalhes/{entregue}" })
+        foreach (var pagina in new[] { "/", "/pecas", "/pecas/detalhes/1", "/compras", "/compras/compradas", $"/ordens/detalhes/{entregue}" })
         {
             var html = await LerAsync(atendente, pagina);
             Assert.DoesNotContain("lucro", html, StringComparison.OrdinalIgnoreCase);

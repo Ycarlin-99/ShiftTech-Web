@@ -1,0 +1,91 @@
+@model CompradasTela
+@{
+  ViewData["Title"] = "Peças compradas";
+  var atendimento = User.FazAtendimento();
+  var custos = User.Pode(Permissao.VerFinanceiro);
+}
+<header class="topo"><div><h1>Peças compradas</h1></div></header>
+<partial name="_AbasPecas" />
+<section class="folha">
+  <h2>A caminho</h2>
+  @if (Model.ACaminho.Count == 0)
+  {
+    <p class="vazio">Nenhuma compra esperando entrega.</p>
+  }
+  else
+  {
+    <table class="tabela">
+      <thead><tr><th>Peça</th><th class="direita">Qtd.</th><th>Fornecedor</th><th>Comprada em</th>@if (custos) { <th class="direita">Custo un.</th> }@if (atendimento) { <th><span class="so-leitor">Ações</span></th> }</tr></thead>
+      <tbody>
+        @foreach (var c in Model.ACaminho)
+        {
+          <tr>
+            <td data-nome="Peça"><a asp-controller="Pecas" asp-action="Detalhes" asp-route-id="@c.PecaId">@c.Peca.Nome</a></td>
+            <td data-nome="Quantidade" class="direita numero">@c.Quantidade</td>
+            <td data-nome="Fornecedor">@(c.Fornecedor ?? "Não informado")</td>
+            <td data-nome="Comprada em">@c.CompradaEm!.Value.ToString("dd/MM/yyyy"), por @c.CompradaPor</td>
+            @if (custos)
+            {
+              <td data-nome="Custo un." class="direita numero">
+                @if (c.CustoUnitario is { } custo)
+                {
+                  @custo.ToString("C")
+                }
+                else if (atendimento)
+                {
+                  <input class="custo" form="receber@(c.Id)" name="custo" inputmode="decimal" placeholder="0,00" aria-label="Custo por unidade de @c.Peca.Nome">
+                }
+                else
+                {
+                  @:Não informado
+                }
+              </td>
+            }
+            @if (atendimento)
+            {
+              <td class="direita">
+                <div class="acoes fim">
+                  <form id="receber@(c.Id)" asp-action="Receber" asp-route-id="@c.Id" method="post"><button class="botao pequeno" aria-label="Chegou: @c.Peca.Nome">Chegou</button></form>
+                  <form asp-action="Cancelar" asp-route-id="@c.Id" method="post" data-confirma="Cancelar esta compra?"><button class="botao perigo pequeno" aria-label="Cancelar compra de @c.Peca.Nome">Cancelar</button></form>
+                </div>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (atendimento)
+    {
+      <p class="dica">Ao clicar em Chegou, a quantidade entra no estoque.</p>
+    }
+  }
+</section>
+<section class="folha">
+  <h2>Recebidas</h2>
+  @if (Model.Recebidas.Itens.Count == 0)
+  {
+    <p class="vazio">Nenhuma compra recebida ainda.</p>
+  }
+  else
+  {
+    <table class="tabela">
+      <thead><tr><th>Peça</th><th class="direita">Qtd.</th><th>Fornecedor</th><th>Recebida em</th>@if (custos) { <th class="direita">Custo total</th> }</tr></thead>
+      <tbody>
+        @foreach (var c in Model.Recebidas.Itens)
+        {
+          <tr>
+            <td data-nome="Peça"><a asp-controller="Pecas" asp-action="Detalhes" asp-route-id="@c.PecaId">@c.Peca.Nome</a></td>
+            <td data-nome="Quantidade" class="direita numero">@c.Quantidade</td>
+            <td data-nome="Fornecedor">@(c.Fornecedor ?? "Não informado")</td>
+            <td data-nome="Recebida em">@c.RecebidaEm!.Value.ToString("dd/MM/yyyy"), por @c.RecebidaPor</td>
+            @if (custos)
+            {
+              <td data-nome="Custo total" class="direita numero">@(c.CustoUnitario is { } custo ? (custo * c.Quantidade).ToString("C") : "Não informado")</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+    <partial name="_Paginacao" model="Model.Recebidas" />
+  }
+</section>

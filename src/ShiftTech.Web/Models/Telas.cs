@@ -5,7 +5,7 @@ namespace ShiftTech.Web.Models;
 
 public record CartaoPatio(int Id, string Placa, string Veiculo, string Cliente, string? Responsavel, StatusOrdem Status, DateOnly? Previsao, bool Atrasada);
 
-public record PainelTela(IReadOnlyList<CartaoPatio> Cartoes, Resultado? Mes, int PecasBaixas, DateOnly Hoje)
+public record PainelTela(IReadOnlyList<CartaoPatio> Cartoes, Resultado? Mes, int PecasParaComprar, DateOnly Hoje)
 {
     public int Atrasadas => Cartoes.Count(c => c.Atrasada);
 }
@@ -30,7 +30,23 @@ public record AbrirOrdemTela(Veiculo Veiculo, AbrirOrdemForm Form, IReadOnlyList
 
 public record OrdemTela(OrdemServico Ordem, DetalhesOrdemForm Form, IReadOnlyList<Peca> Pecas, IReadOnlyList<Usuario> Mecanicos, bool Atrasada);
 
-public record PecaTela(Peca Peca, PecaForm Form, IReadOnlyList<MovimentoEstoque> Movimentos);
+public record PecaTela(Peca Peca, PecaForm Form, IReadOnlyList<MovimentoEstoque> Movimentos, int ACaminho);
+
+public enum FiltroEstoque
+{
+    Todas,
+    Disponiveis,
+    Repor
+}
+
+public record PecasTela(Pagina<Peca> Pagina, string? Busca, FiltroEstoque Mostrar, IReadOnlyDictionary<int, int> ACaminho);
+
+/// <summary>Peça a comprar. Sem CompraId, entrou sozinha na lista por estar no estoque mínimo.</summary>
+public record ItemParaComprar(
+    int? CompraId, int PecaId, string Nome, int Estoque, int Minimo, int ACaminho,
+    int Quantidade, string? PedidaPor, string? Observacao);
+
+public record CompradasTela(IReadOnlyList<Compra> ACaminho, Pagina<Compra> Recebidas);
 
 public record LinhaResultado(int Id, string Placa, string Veiculo, DateTime EntregueEm, decimal Total, decimal CustoPecas, bool SemCusto)
 {

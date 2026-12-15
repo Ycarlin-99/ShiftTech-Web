@@ -1,0 +1,56 @@
+@model IReadOnlyList<ItemParaComprar>
+@{
+  ViewData["Title"] = "Peças para comprar";
+  var atendimento = User.FazAtendimento();
+  var custos = User.Pode(Permissao.VerFinanceiro);
+}
+<header class="topo"><div><h1>Peças para comprar</h1><p class="mudo">Entram aqui as peças no estoque mínimo e as que a equipe pediu.</p></div></header>
+<partial name="_AbasPecas" />
+<section class="folha">
+  @if (Model.Count == 0)
+  {
+    <p class="vazio">Nada para comprar agora. Para pedir uma peça, abra o cadastro dela em Em estoque.</p>
+  }
+  else
+  {
+    <ul class="compras">
+      @foreach (var i in Model)
+      {
+        var campo = $"p{i.PecaId}";
+        <li>
+          <div>
+            <h2><a asp-controller="Pecas" asp-action="Detalhes" asp-route-id="@i.PecaId">@i.Nome</a></h2>
+            <p class="mudo"><span class="@(i.Estoque <= i.Minimo ? "atraso" : null)">@i.Estoque em estoque</span>, mínimo @i.Minimo@(i.ACaminho > 0 ? $", {i.ACaminho} a caminho" : "")</p>
+            @if (i.PedidaPor is not null)
+            {
+              <p>@i.PedidaPor pediu @i.Quantidade@(i.Observacao is null ? "" : $": {i.Observacao}")</p>
+            }
+            else
+            {
+              <p>Sugestão: comprar @i.Quantidade</p>
+            }
+          </div>
+          @if (atendimento)
+          {
+            <div class="acoes-compra">
+              <form class="comprar" asp-action="Comprar" asp-route-id="" method="post">
+                <input type="hidden" name="pecaId" value="@i.PecaId">
+                <div class="campo estreito"><label for="@(campo)q">Quantidade</label><input id="@(campo)q" name="quantidade" type="number" min="1" value="@i.Quantidade" required></div>
+                <div class="campo"><label for="@(campo)f">Fornecedor</label><input id="@(campo)f" name="fornecedor" maxlength="95" placeholder="Opcional"></div>
+                @if (custos)
+                {
+                  <div class="campo estreito"><label for="@(campo)c">Custo un. (R$)</label><input id="@(campo)c" name="custo" inputmode="decimal" placeholder="0,00"></div>
+                }
+                <button class="botao">Já comprei</button>
+              </form>
+              @if (i.CompraId is { } id)
+              {
+                <form asp-action="Cancelar" asp-route-id="@id" method="post" data-confirma="Cancelar este pedido?"><button class="botao perigo pequeno" aria-label="Cancelar pedido de @i.Nome">Cancelar pedido</button></form>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

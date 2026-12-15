@@ -10,7 +10,7 @@
     <a asp-controller="Clientes" asp-action="Index" asp-route-id="" aria-current="@Marca("Clientes")">Clientes</a>
   }
   <a asp-controller="Veiculos" asp-action="Index" asp-route-id="" aria-current="@Marca("Veiculos")">Veículos</a>
-  <a asp-controller="Pecas" asp-action="Index" asp-route-id="" aria-current="@Marca("Pecas")">Peças e estoque</a>
+  <a asp-controller="Pecas" asp-action="Index" asp-route-id="" aria-current="@(Marca("Pecas") ?? Marca("Compras"))">Peças e estoque</a>
   @if (User.Pode(Permissao.VerFinanceiro))
   {
     <a asp-controller="Financeiro" asp-action="Index" asp-route-id="" aria-current="@Marca("Financeiro")">Financeiro</a>

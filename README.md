@@ -9,6 +9,7 @@ Sistema web de gestão para oficina mecânica: do carro que chega ao pátio até
 - **Pátio**: os veículos na oficina, separados por etapa, com os atrasados em destaque.
 - **Ordem de serviço**: diagnóstico, peças, serviços, mão de obra, total, histórico de quem mudou o quê e versão para imprimir.
 - **Estoque ligado à OS**: adicionar uma peça dá baixa; remover o item ou cancelar a OS devolve.
+- **Compras de peças**: o que falta comprar, o que já foi comprado e o que está disponível. Ao receber, a peça entra no estoque.
 - **Link para o cliente**: acompanha o serviço pelo celular, sem login e sem expor dados pessoais.
 - **Financeiro**: faturamento, total de gastos e lucro por mês e por OS, com lançamento de despesas.
 - **Acesso por pessoa**: três perfis e, em cada conta, o que ela pode ver de dinheiro.
@@ -19,11 +20,15 @@ Sistema web de gestão para oficina mecânica: do carro que chega ao pátio até
 
 ![Financeiro: faturamento, gastos e lucro do mês](docs/telas/financeiro.png)
 
+![Compras: peças no estoque mínimo e pedidos da equipe](docs/telas/compras.png)
+
 ## Quem vê o quê
 
 | | Mecânico | Atendente | Administrador |
 |---|---|---|---|
 | Atualizar OS e usar peças | Sim | Sim | Sim |
+| Consultar o estoque e pedir peças | Sim | Sim | Sim |
+| Comprar e receber peças | Não | Sim | Sim |
 | Clientes, abertura e entrega | Não | Sim | Sim |
 | Ver valores: preços e totais | Liberável | Padrão | Sempre |
 | Alterar preços e cadastrar peças | Liberável | Liberável | Sempre |
@@ -72,6 +77,7 @@ Para entender o código, siga uma ação do começo ao fim: o botão **Adicionar
 - **O cliente da OS vem do veículo.** Não há como abrir uma OS com o cliente de um e o carro de outro.
 - **Preço e custo são copiados para a OS.** Reajustar o catálogo não muda um orçamento nem um lucro já apurado.
 - **A peça vira gasto quando é usada, não quando é comprada.** Estoque parado não aparece como prejuízo.
+- **A lista de compras se monta sozinha.** Entra a peça que está no mínimo, descontando o que já está a caminho, para ninguém comprar duas vezes.
 - **O mecânico lança o serviço sem valor.** O atendimento define o preço, e o veículo não é entregue enquanto faltar.
 - **Duas pessoas não gastam a mesma última peça.** O banco detecta a alteração simultânea (`rowversion`) e a segunda recebe um aviso.
 - **Uma OS é cancelada, nunca apagada.** O histórico continua lá.

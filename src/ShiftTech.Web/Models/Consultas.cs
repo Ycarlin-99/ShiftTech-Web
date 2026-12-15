@@ -28,6 +28,35 @@ public static class Consultas
             (placa != "" && v.Placa.Contains(placa)) || (v.Marca + " " + v.Modelo).Contains(texto) || v.Cliente.Nome.Contains(texto));
     }
 
+    /// <summary>Pedidos da equipe e peças que, somando o que está a caminho, não passam do mínimo.</summary>
+    public static async Task<List<ItemParaComprar>> ParaComprarAsync(this OficinaDb db)
+    {
+        var pedidos = await db.Compras.AsNoTracking().Where(c => c.Status == StatusCompra.ParaComprar).ToDictionaryAsync(c => c.PecaId);
+        var aCaminho = await db.ACaminhoAsync();
+        var pecas = await db.Pecas.AsNoTracking()
+            .Where(p => p.Estoque <= p.EstoqueMinimo || pedidos.Keys.Contains(p.Id))
+            .OrderBy(p => p.Nome).ToListAsync();
+
+        var itens = new List<ItemParaComprar>();
+        foreach (var p in pecas)
+        {
+            var pedido = pedidos.GetValueOrDefault(p.Id);
+            var chegando = aCaminho.GetValueOrDefault(p.Id);
+            if (pedido is null && p.Estoque + chegando > p.EstoqueMinimo)
+                continue;
+            // A sugestão repõe até o dobro do mínimo, para a peça não voltar logo para a lista.
+            var quantidade = pedido?.Quantidade ?? Math.Max(1, 2 * p.EstoqueMinimo - p.Estoque - chegando);
+            itens.Add(new ItemParaComprar(pedido?.Id, p.Id, p.Nome, p.Estoque, p.EstoqueMinimo, chegando, quantidade, pedido?.PedidaPor, pedido?.Observacao));
+        }
+        return itens;
+    }
+
+    /// <summary>Quantidade comprada e ainda não recebida, por peça.</summary>
+    public static Task<Dictionary<int, int>> ACaminhoAsync(this OficinaDb db) =>
+        db.Compras.Where(c => c.Status == StatusCompra.Comprada)
+            .GroupBy(c => c.PecaId).Select(g => new { g.Key, Total = g.Sum(c => c.Quantidade) })
+            .ToDictionaryAsync(g => g.Key, g => g.Total);
+
     /// <summary>Faturamento e gastos, mês a mês, do primeiro ao último mês pedido (cada um pelo seu dia 1).</summary>
     public static async Task<(List<LinhaResultado> Ordens, List<Despesa> Despesas, List<MesResultado> Meses)> ResultadosAsync(
         this OficinaDb db, DateOnly primeiroMes, DateOnly ultimoMes)
