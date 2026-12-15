@@ -1,0 +1,28 @@
+@model UsuarioForm
+@{
+  ViewData["Title"] = Model.Id == 0 ? "Criar conta" : "Editar conta";
+}
+<header class="topo"><div><a class="voltar" asp-action="Index" asp-route-id="">Usuários</a><h1>@ViewData["Title"]</h1></div></header>
+<section class="folha">
+  <form class="formulario" asp-action="Salvar" asp-route-id="" method="post">
+    <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+    <input type="hidden" asp-for="Id">
+    <div class="linha">
+      <div class="campo"><label asp-for="Nome"></label><input asp-for="Nome" autocomplete="off"><span asp-validation-for="Nome"></span></div>
+      <div class="campo"><label asp-for="Email"></label><input asp-for="Email" type="email" autocomplete="off"><span asp-validation-for="Email"></span></div>
+    </div>
+    <div class="linha">
+      <div class="campo"><label asp-for="Perfil"></label>
+        <select asp-for="Perfil">
+          @foreach (var p in Enum.GetValues<Perfil>())
+          {
+            <option value="@p">@p.Nome()</option>
+          }
+        </select>
+        <span class="dica">O mecânico atualiza as OS, mas não mexe em clientes, preços nem contas.</span></div>
+      <div class="campo"><label asp-for="Senha"></label><input asp-for="Senha" autocomplete="new-password"><span class="dica">@(Model.Id == 0 ? "Pelo menos 10 caracteres." : "Deixe em branco para manter a atual.")</span><span asp-validation-for="Senha"></span></div>
+    </div>
+    <label class="marcar"><input asp-for="Ativo"> Conta ativa</label>
+    <div><button class="botao">Salvar conta</button></div>
+  </form>
+</section>

@@ -1,0 +1,25 @@
+@{
+  var atual = ViewContext.RouteData.Values["controller"]?.ToString();
+  string? Marca(string controller) => controller == atual ? "page" : null;
+}
+<nav class="menu" aria-label="Principal">
+  <a asp-controller="Painel" asp-action="Index" asp-route-id="" aria-current="@Marca("Painel")">Pátio</a>
+  <a asp-controller="Ordens" asp-action="Index" asp-route-id="" aria-current="@Marca("Ordens")">Ordens de serviço</a>
+  @if (User.FazAtendimento())
+  {
+    <a asp-controller="Clientes" asp-action="Index" asp-route-id="" aria-current="@Marca("Clientes")">Clientes</a>
+  }
+  <a asp-controller="Veiculos" asp-action="Index" asp-route-id="" aria-current="@Marca("Veiculos")">Veículos</a>
+  <a asp-controller="Pecas" asp-action="Index" asp-route-id="" aria-current="@Marca("Pecas")">Peças e estoque</a>
+  @if (User.IsInRole(nameof(Perfil.Administrador)))
+  {
+    <a asp-controller="Usuarios" asp-action="Index" asp-route-id="" aria-current="@Marca("Usuarios")">Usuários</a>
+  }
+</nav>
+<div class="conta">
+  <span>@User.NomeDoUsuario()</span>
+  <div class="acoes-conta">
+    <a asp-controller="Conta" asp-action="Senha" asp-route-id="">Trocar senha</a>
+    <form asp-controller="Conta" asp-action="Sair" asp-route-id="" method="post"><button>Sair</button></form>
+  </div>
+</div>

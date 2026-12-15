@@ -1,0 +1,185 @@
+@model OrdemTela
+@{
+  var o = Model.Ordem;
+  ViewData["Title"] = $"OS {o.Id}";
+  var link = Url.Action("Acompanhar", "Publico", new { codigo = o.CodigoAcompanhamento }, Context.Request.Scheme);
+}
+<header class="topo">
+  <div>
+    <a class="voltar" asp-action="Index" asp-route-id="">Ordens de serviço</a>
+    <div class="acoes"><h1>OS @o.Id</h1><status valor="@o.Status" /></div>
+    @if (Model.Atrasada)
+    {
+      <p class="atraso">Atrasada: a previsão era @o.Previsao!.Value.ToString("dd/MM/yyyy").</p>
+    }
+  </div>
+  <div class="acoes">
+    <a class="botao leve" asp-action="Imprimir" asp-route-id="@o.Id" target="_blank">Imprimir</a>
+    <form class="acoes" asp-action="AlterarStatus" asp-route-id="@o.Id" method="post">
+      @{ var primeiro = true; }
+      @foreach (var proximo in o.Status.ProximosPassos())
+      {
+        if (proximo is StatusOrdem.Cancelada or StatusOrdem.Entregue && !User.FazAtendimento())
+        {
+          continue;
+        }
+        var estilo = proximo == StatusOrdem.Cancelada ? "perigo" : primeiro ? "" : "leve";
+        primeiro = false;
+        var texto = proximo switch
+        {
+          StatusOrdem.EmAndamento => o.Status == StatusOrdem.Concluida ? "Reabrir" : "Iniciar serviço",
+          StatusOrdem.AguardandoAprovacao => "Pedir aprovação",
+          StatusOrdem.AguardandoPecas => "Aguardar peças",
+          StatusOrdem.Concluida => "Concluir",
+          StatusOrdem.Entregue => "Entregar veículo",
+          _ => "Cancelar OS"
+        };
+        <button class="botao @estilo" name="status" value="@proximo" data-confirma="@(proximo == StatusOrdem.Cancelada ? "Cancelar esta OS? As peças voltam ao estoque e a OS não poderá ser reaberta." : null)">@texto</button>
+      }
+    </form>
+  </div>
+</header>
+
+<div class="duas">
+  <div class="pilha">
+    <section class="folha">
+      <div class="acoes placa-grande">
+        <placa numero="@o.Veiculo.Placa" />
+        <div>
+          <h2><a asp-controller="Veiculos" asp-action="Detalhes" asp-route-id="@o.VeiculoId">@o.Veiculo.Descricao</a></h2>
+          <p class="mudo">@string.Join(", ", new[] { o.Veiculo.Ano.ToString(), o.Veiculo.Cor, o.Veiculo.Motor, o.Veiculo.Combustivel }.Where(t => !string.IsNullOrEmpty(t)))</p>
+        </div>
+      </div>
+      <dl class="ficha">
+        <div><dt>Cliente</dt><dd>@if (User.FazAtendimento())
+          {
+            <a asp-controller="Clientes" asp-action="Detalhes" asp-route-id="@o.ClienteId">@o.Cliente.Nome</a>
+          }
+          else
+          {
+            @o.Cliente.Nome
+          }</dd></div>
+        <div><dt>Telefone</dt><dd>@o.Cliente.Telefone</dd></div>
+        <div><dt>Aberta em</dt><dd>@o.AbertaEm.ToString("dd/MM/yyyy HH:mm")</dd></div>
+      </dl>
+      <div><h3>O que o cliente relatou</h3><p class="quebra">@o.Problema</p></div>
+    </section>
+
+    <section class="folha">
+      <header><h2>Peças e serviços</h2></header>
+      @if (o.Itens.Count == 0)
+      {
+        <p class="vazio">Nenhum item ainda. @(o.PodeEditar ? "Adicione abaixo as peças e os serviços do orçamento." : "")</p>
+      }
+      <table class="tabela">
+        @if (o.Itens.Count > 0)
+        {
+          <thead><tr><th>Descrição</th><th class="direita">Qtd.</th><th class="direita">Unitário</th><th class="direita">Subtotal</th>@if (o.PodeEditar) { <th><span class="so-leitor">Ações</span></th> }</tr></thead>
+        }
+        <tbody>
+          @foreach (var i in o.Itens.OrderBy(i => i.Id))
+          {
+            <tr>
+              <td data-nome="@(i.Tipo == TipoItem.Peca ? "Peça" : "Serviço")">@i.Descricao</td>
+              <td data-nome="Quantidade" class="direita numero">@i.Quantidade</td>
+              <td data-nome="Unitário" class="direita numero">@i.ValorUnitario.ToString("C")</td>
+              <td data-nome="Subtotal" class="direita numero">@i.Subtotal.ToString("C")</td>
+              @if (o.PodeEditar)
+              {
+                <td class="direita">
+                  <form asp-action="RemoverItem" asp-route-id="@o.Id" method="post">
+                    <input type="hidden" name="itemId" value="@i.Id">
+                    <button class="botao perigo pequeno" aria-label="Remover @i.Descricao">Remover</button>
+                  </form>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr><td colspan="3" class="direita">Mão de obra</td><td class="direita numero">@o.MaoDeObra.ToString("C")</td>@if (o.PodeEditar) { <td class="so-largo"></td> }</tr>
+          <tr class="total"><td colspan="3" class="direita">Total</td><td class="direita numero">@o.Total.ToString("C")</td>@if (o.PodeEditar) { <td class="so-largo"></td> }</tr>
+        </tfoot>
+      </table>
+
+      @if (o.PodeEditar)
+      {
+        <form class="adicionar" asp-action="AdicionarPeca" asp-route-id="@o.Id" method="post">
+          <div class="campo">
+            <label for="pecaId">Peça do estoque</label>
+            <select id="pecaId" name="pecaId" required>
+              <option value="">Escolha uma peça</option>
+              @foreach (var p in Model.Pecas)
+              {
+                <option value="@p.Id" disabled="@(p.Estoque == 0)">@p.Nome, @p.Preco.ToString("C") (@p.Estoque em estoque)</option>
+              }
+            </select>
+          </div>
+          <div class="campo"><label for="quantidade">Quantidade</label><input id="quantidade" name="quantidade" type="number" min="1" value="1" required></div>
+          <button class="botao leve">Adicionar peça</button>
+        </form>
+        <form class="adicionar" asp-action="AdicionarServico" asp-route-id="@o.Id" method="post">
+          <div class="campo"><label for="descricao">Serviço avulso</label><input id="descricao" name="descricao" maxlength="200" placeholder="Alinhamento, por exemplo" required></div>
+          <div class="campo"><label for="valor">Valor (R$)</label><input id="valor" name="valor" inputmode="decimal" placeholder="0,00" required></div>
+          <button class="botao leve">Adicionar serviço</button>
+        </form>
+      }
+    </section>
+
+    <section class="folha">
+      <h2>Diagnóstico e prazo</h2>
+      @if (o.PodeEditar)
+      {
+        <form class="formulario" asp-action="Detalhes" asp-route-id="@o.Id" method="post">
+          <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+          <div class="campo"><label asp-for="Form.Diagnostico"></label><textarea asp-for="Form.Diagnostico"></textarea><span asp-validation-for="Form.Diagnostico"></span></div>
+          <div class="campo"><label asp-for="Form.Observacoes"></label><textarea asp-for="Form.Observacoes"></textarea><span class="dica">O cliente não vê estas observações.</span><span asp-validation-for="Form.Observacoes"></span></div>
+          <div class="linha">
+            <div class="campo"><label asp-for="Form.MaoDeObra"></label><input asp-for="Form.MaoDeObra" type="text" inputmode="decimal"><span asp-validation-for="Form.MaoDeObra"></span></div>
+            <div class="campo"><label asp-for="Form.Previsao"></label><input asp-for="Form.Previsao" type="date" asp-format="{0:yyyy-MM-dd}"><span asp-validation-for="Form.Previsao"></span></div>
+            <div class="campo"><label asp-for="Form.ResponsavelId"></label>
+              <select asp-for="Form.ResponsavelId" asp-items="@(new SelectList(Model.Mecanicos, "Id", "Nome"))"><option value="">A definir</option></select></div>
+          </div>
+          <div><button class="botao">Salvar</button></div>
+        </form>
+      }
+      else
+      {
+        <dl class="ficha">
+          <div><dt>Mecânico responsável</dt><dd>@(o.Responsavel?.Nome ?? "Não definido")</dd></div>
+          <div><dt>Concluída em</dt><dd>@(o.ConcluidaEm?.ToString("dd/MM/yyyy HH:mm") ?? "Não concluída")</dd></div>
+          @if (o.EntregueEm is { } entrega)
+          {
+            <div><dt>Entregue em</dt><dd>@entrega.ToString("dd/MM/yyyy HH:mm")</dd></div>
+          }
+        </dl>
+        <div><h3>Diagnóstico</h3><p class="quebra">@(o.Diagnostico ?? "Não informado.")</p></div>
+        @if (o.Observacoes is not null)
+        {
+          <div><h3>Observações internas</h3><p class="quebra">@o.Observacoes</p></div>
+        }
+      }
+    </section>
+  </div>
+
+  <div class="pilha">
+    <section class="folha">
+      <h2>Histórico</h2>
+      <ol class="tempo">
+        @foreach (var h in o.Historico.OrderByDescending(h => h.Id))
+        {
+          <li><strong>@h.StatusNovo.Nome()</strong><small>@h.Data.ToString("dd/MM/yyyy HH:mm"), por @h.Usuario</small></li>
+        }
+      </ol>
+    </section>
+    <section class="folha">
+      <h2>Link para o cliente</h2>
+      <p class="mudo">Mostra a etapa e a previsão, sem login e sem dados pessoais.</p>
+      <div class="link-cliente">
+        <input id="link" value="@link" readonly aria-label="Link de acompanhamento">
+        <button type="button" class="botao leve" data-copiar="#link">Copiar</button>
+      </div>
+      <a href="@link" target="_blank">Ver como o cliente vê</a>
+    </section>
+  </div>
+</div>

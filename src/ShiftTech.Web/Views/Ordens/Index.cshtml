@@ -1,0 +1,40 @@
+@model ListaOrdensTela
+@{
+  ViewData["Title"] = "Ordens de serviço";
+  var filtrado = Model.Busca is not null || Model.Status is not null || Model.Atrasadas;
+}
+<header class="topo">
+  <div><h1>Ordens de serviço</h1></div>
+  @if (User.FazAtendimento())
+  {
+    <a class="botao" asp-action="Nova">Abrir OS</a>
+  }
+</header>
+<section class="folha">
+  <form class="filtros" method="get">
+    <div class="campo"><label for="busca">Buscar</label><input id="busca" name="busca" type="search" value="@Model.Busca" placeholder="Número, placa, veículo ou cliente"></div>
+    <div class="campo curto"><label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">Todos</option>
+        @foreach (var s in Enum.GetValues<StatusOrdem>())
+        {
+          <option value="@s" selected="@(s == Model.Status)">@s.Nome()</option>
+        }
+      </select></div>
+    <label class="marcar botao leve"><input type="checkbox" name="atrasadas" value="true" checked="@Model.Atrasadas"> Só atrasadas</label>
+    <button class="botao leve">Filtrar</button>
+    @if (filtrado)
+    {
+      <a asp-action="Index" class="botao leve">Limpar</a>
+    }
+  </form>
+  @if (Model.Pagina.Itens.Count == 0)
+  {
+    <p class="vazio">@(filtrado ? "Nenhuma OS encontrada com estes filtros." : "Nenhuma OS ainda. Abra a primeira pelo botão acima.")</p>
+  }
+  else
+  {
+    <partial name="_TabelaOrdens" model="Model.Pagina.Itens" />
+    <partial name="_Paginacao" model="Model.Pagina" />
+  }
+</section>

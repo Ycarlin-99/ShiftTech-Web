@@ -1,0 +1,10 @@
+@model int
+@{
+  Layout = "_LayoutPublico";
+  ViewData["Title"] = Model == 404 ? "Página não encontrada" : "Erro";
+}
+<section class="folha">
+  <h1>@(Model == 404 ? "Página não encontrada" : Model == 400 ? "Não foi possível enviar" : "Algo deu errado")</h1>
+  <p>@(Model == 404 ? "O endereço pode estar errado ou o registro foi excluído." : Model == 400 ? "A página ficou aberta por muito tempo. Volte, atualize e tente de novo." : "O erro foi registrado. Tente de novo em instantes.")</p>
+  <a class="botao" href="/">Ir para o início</a>
+</section>

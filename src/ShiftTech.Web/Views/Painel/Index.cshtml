@@ -1,0 +1,55 @@
+@model PainelTela
+@{
+  ViewData["Title"] = "Pátio";
+}
+<header class="topo">
+  <div>
+    <h1>Pátio</h1>
+    <p class="mudo">@Model.Hoje.ToString("dddd, d 'de' MMMM")</p>
+  </div>
+  @if (User.FazAtendimento())
+  {
+    <a class="botao" asp-controller="Ordens" asp-action="Nova">Abrir OS</a>
+  }
+</header>
+
+<section class="resumo" aria-label="Resumo">
+  <div><strong>@Model.Cartoes.Count</strong><span>@(Model.Cartoes.Count == 1 ? "veículo na oficina" : "veículos na oficina")</span></div>
+  <a asp-controller="Ordens" asp-action="Index" asp-route-atrasadas="true" class="@(Model.Atrasadas > 0 ? "alerta" : null)"><strong>@Model.Atrasadas</strong><span>@(Model.Atrasadas == 1 ? "OS atrasada" : "OS atrasadas")</span></a>
+  <a asp-controller="Pecas" asp-action="Index" asp-route-baixo="true" class="@(Model.PecasBaixas > 0 ? "alerta" : null)"><strong>@Model.PecasBaixas</strong><span>@(Model.PecasBaixas == 1 ? "peça para repor" : "peças para repor")</span></a>
+  <div><strong>@Model.EntregueNoMes.ToString("C")</strong><span>entregue no mês, em @Model.EntregasNoMes OS</span></div>
+</section>
+
+<section class="patio" aria-label="Veículos por etapa">
+  @foreach (var etapa in StatusOrdemRegras.NoPatio)
+  {
+    var carros = Model.Cartoes.Where(c => c.Status == etapa).ToList();
+    <div class="vaga vaga-@etapa.ToString().ToLowerInvariant()">
+      <h2>@etapa.Nome() <span>@carros.Count</span></h2>
+      @if (carros.Count == 0)
+      {
+        <p class="vazio">Nenhum veículo</p>
+      }
+      @foreach (var c in carros)
+      {
+        <a class="carro @(c.Atrasada ? "atrasado" : null)" asp-controller="Ordens" asp-action="Detalhes" asp-route-id="@c.Id">
+          <placa numero="@c.Placa" />
+          <strong>@c.Veiculo</strong>
+          <small>@c.Cliente<br>@(c.Responsavel is null ? "Sem mecânico" : $"Com {c.Responsavel}")</small>
+          @if (c.Atrasada)
+          {
+            <small class="atraso">Atrasada: era para @c.Previsao!.Value.ToString("dd/MM")</small>
+          }
+          else if (c.Status == StatusOrdem.Concluida)
+          {
+            <small>Pronto para retirada</small>
+          }
+          else if (c.Previsao is { } previsao)
+          {
+            <small>Entrega: @(previsao == Model.Hoje ? "hoje" : previsao.ToString("dd/MM"))</small>
+          }
+        </a>
+      }
+    </div>
+  }
+</section>

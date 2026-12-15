@@ -1,0 +1,29 @@
+// O sistema funciona sem JavaScript; aqui ficam só as conveniências.
+
+document.addEventListener("submit", (evento) => {
+  const pergunta = evento.submitter?.dataset.confirma ?? evento.target.dataset.confirma;
+  if (pergunta && !confirm(pergunta)) evento.preventDefault();
+});
+
+document.addEventListener("click", async (evento) => {
+  const botao = evento.target.closest("button");
+  if (!botao) return;
+
+  if ("imprimir" in botao.dataset) print();
+
+  if (botao.dataset.copiar) {
+    const campo = document.querySelector(botao.dataset.copiar);
+    try {
+      await navigator.clipboard.writeText(campo.value);
+      botao.textContent = "Copiado";
+    } catch {
+      campo.select();
+    }
+  }
+
+  if (botao.dataset.email) {
+    const formulario = botao.closest("form");
+    formulario.elements.Email.value = botao.dataset.email;
+    formulario.elements.Senha.value = botao.dataset.senha;
+  }
+});

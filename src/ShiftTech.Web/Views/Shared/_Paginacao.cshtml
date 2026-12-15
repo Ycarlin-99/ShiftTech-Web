@@ -1,0 +1,25 @@
+@model IPagina
+@{
+  string Link(int pagina)
+  {
+    var parametros = Context.Request.Query.Where(q => q.Key != "pagina")
+      .Select(q => KeyValuePair.Create(q.Key, q.Value.ToString())).Append(KeyValuePair.Create("pagina", pagina.ToString()));
+    return QueryString.Create(parametros!).ToString();
+  }
+}
+<nav class="paginacao" aria-label="Páginas">
+  <span class="mudo">@Model.TotalItens @(Model.TotalItens == 1 ? "registro" : "registros")@(Model.TotalPaginas > 1 ? $", página {Model.Numero} de {Model.TotalPaginas}" : "")</span>
+  @if (Model.TotalPaginas > 1)
+  {
+    <div class="acoes">
+      @if (Model.Numero > 1)
+      {
+        <a class="botao leve pequeno" href="@Link(Model.Numero - 1)">Anterior</a>
+      }
+      @if (Model.Numero < Model.TotalPaginas)
+      {
+        <a class="botao leve pequeno" href="@Link(Model.Numero + 1)">Próxima</a>
+      }
+    </div>
+  }
+</nav>

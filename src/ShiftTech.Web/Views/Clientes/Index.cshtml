@@ -1,0 +1,37 @@
+@model ListaTela<LinhaCliente>
+@{
+  ViewData["Title"] = "Clientes";
+}
+<header class="topo">
+  <div><h1>Clientes</h1></div>
+  <a class="botao" asp-action="Novo">Cadastrar cliente</a>
+</header>
+<section class="folha">
+  <form class="filtros" method="get">
+    <div class="campo"><label for="busca">Buscar</label><input id="busca" name="busca" type="search" value="@Model.Busca" placeholder="Nome, telefone, CPF ou CNPJ"></div>
+    <button class="botao leve">Buscar</button>
+  </form>
+  @if (Model.Pagina.Itens.Count == 0)
+  {
+    <p class="vazio">@(Model.Busca is null ? "Nenhum cliente ainda. Cadastre o primeiro pelo botão acima." : "Nenhum cliente encontrado. Tente só parte do nome.")</p>
+  }
+  else
+  {
+    <table class="tabela">
+      <thead><tr><th>Nome</th><th>CPF ou CNPJ</th><th>Telefone</th><th>Cidade</th><th class="direita">Veículos</th></tr></thead>
+      <tbody>
+        @foreach (var c in Model.Pagina.Itens)
+        {
+          <tr>
+            <td data-nome="Nome"><a asp-action="Detalhes" asp-route-id="@c.Id">@c.Nome</a></td>
+            <td data-nome="CPF ou CNPJ" class="numero">@Documento.Formatar(c.Documento)</td>
+            <td data-nome="Telefone" class="numero">@c.Telefone</td>
+            <td data-nome="Cidade">@c.Cidade</td>
+            <td data-nome="Veículos" class="direita numero">@c.Veiculos</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <partial name="_Paginacao" model="Model.Pagina" />
+  }
+</section>

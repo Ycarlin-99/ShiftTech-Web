@@ -1,0 +1,46 @@
+@model VeiculoTela
+@{
+  var v = Model.Veiculo;
+  ViewData["Title"] = v.Descricao;
+}
+<header class="topo">
+  <div>
+    <a class="voltar" asp-action="Index" asp-route-id="">Veículos</a>
+    <div class="acoes placa-grande"><placa numero="@v.Placa" /><h1>@v.Descricao</h1></div>
+  </div>
+  @if (User.FazAtendimento())
+  {
+    <div class="acoes">
+      <form asp-action="Excluir" asp-route-id="@v.Id" method="post" data-confirma="Excluir este veículo?"><button class="botao perigo">Excluir</button></form>
+      <a class="botao leve" asp-action="Editar" asp-route-id="@v.Id">Editar</a>
+      <a class="botao" asp-controller="Ordens" asp-action="Nova" asp-route-id="" asp-route-veiculoId="@v.Id">Abrir OS</a>
+    </div>
+  }
+</header>
+<section class="folha">
+  <dl class="ficha">
+    <div><dt>Cliente</dt><dd>@if (User.FazAtendimento())
+      {
+        <a asp-controller="Clientes" asp-action="Detalhes" asp-route-id="@v.ClienteId">@v.Cliente.Nome</a>
+      }
+      else
+      {
+        @v.Cliente.Nome
+      }</dd></div>
+    <div><dt>Ano</dt><dd>@v.Ano</dd></div>
+    <div><dt>Cor</dt><dd>@(v.Cor ?? "Não informada")</dd></div>
+    <div><dt>Motor</dt><dd>@(v.Motor ?? "Não informado")</dd></div>
+    <div><dt>Combustível</dt><dd>@(v.Combustivel ?? "Não informado")</dd></div>
+  </dl>
+</section>
+<section class="folha">
+  <h2>Histórico na oficina</h2>
+  @if (Model.Ordens.Count == 0)
+  {
+    <p class="vazio">Este veículo ainda não passou pela oficina.</p>
+  }
+  else
+  {
+    <partial name="_TabelaOrdens" model="Model.Ordens" />
+  }
+</section>

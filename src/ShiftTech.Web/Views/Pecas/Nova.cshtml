@@ -1,0 +1,20 @@
+@model PecaForm
+@{
+  ViewData["Title"] = "Cadastrar peça";
+}
+<header class="topo"><div><a class="voltar" asp-action="Index">Peças e estoque</a><h1>Cadastrar peça</h1></div></header>
+<section class="folha">
+  <form class="formulario" asp-action="Nova" method="post">
+    <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+    <div class="linha">
+      <div class="campo"><label asp-for="Codigo"></label><input asp-for="Codigo" autocomplete="off"><span asp-validation-for="Codigo"></span></div>
+      <div class="campo"><label asp-for="Nome"></label><input asp-for="Nome" autocomplete="off"><span asp-validation-for="Nome"></span></div>
+    </div>
+    <div class="linha">
+      <div class="campo"><label asp-for="Preco"></label><input asp-for="Preco" type="text" inputmode="decimal"><span asp-validation-for="Preco"></span></div>
+      <div class="campo"><label asp-for="EstoqueInicial"></label><input asp-for="EstoqueInicial" min="0"><span asp-validation-for="EstoqueInicial"></span></div>
+      <div class="campo"><label asp-for="EstoqueMinimo"></label><input asp-for="EstoqueMinimo" min="0"><span class="dica">Ao chegar neste número, a peça aparece para repor.</span><span asp-validation-for="EstoqueMinimo"></span></div>
+    </div>
+    <div><button class="botao">Salvar peça</button></div>
+  </form>
+</section>

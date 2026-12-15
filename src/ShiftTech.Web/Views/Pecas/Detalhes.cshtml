@@ -1,0 +1,64 @@
+@model PecaTela
+@{
+  var p = Model.Peca;
+  ViewData["Title"] = p.Nome;
+}
+<header class="topo"><div><a class="voltar" asp-action="Index" asp-route-id="">Peças e estoque</a><h1>@p.Nome</h1></div></header>
+<section class="resumo" aria-label="Resumo da peça">
+  <div class="@(p.EstoqueBaixo ? "alerta" : null)"><strong>@p.Estoque</strong><span>em estoque@(p.EstoqueBaixo ? ", precisa repor" : "")</span></div>
+  <div><strong>@p.EstoqueMinimo</strong><span>estoque mínimo</span></div>
+  <div><strong>@p.Preco.ToString("C")</strong><span>preço de venda</span></div>
+</section>
+<div class="@(User.FazAtendimento() ? "duas" : "pilha")">
+  <section class="folha">
+    <h2>Movimentação</h2>
+    @if (Model.Movimentos.Count == 0)
+    {
+      <p class="vazio">Nenhuma entrada ou saída ainda.</p>
+    }
+    else
+    {
+      <table class="tabela">
+        <thead><tr><th>Data</th><th>Motivo</th><th>OS</th><th class="direita">Quantidade</th></tr></thead>
+        <tbody>
+          @foreach (var m in Model.Movimentos)
+          {
+            <tr>
+              <td data-nome="Data" class="numero">@m.Data.ToString("dd/MM/yyyy HH:mm")</td>
+              <td data-nome="Motivo">@m.Motivo</td>
+              <td data-nome="OS">@if (m.OrdemServicoId is { } os)
+                {
+                  <a asp-controller="Ordens" asp-action="Detalhes" asp-route-id="@os">@os</a>
+                }</td>
+              <td data-nome="Quantidade" class="direita numero">@m.Quantidade.ToString("+0;-0")</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+  @if (User.FazAtendimento())
+  {
+    <div class="pilha">
+      <section class="folha">
+        <h2>Registrar entrada</h2>
+        <form class="formulario" asp-action="Entrada" asp-route-id="@p.Id" method="post">
+          <div class="campo"><label for="quantidade">Quantidade</label><input id="quantidade" name="quantidade" type="number" min="1" required></div>
+          <div class="campo"><label for="motivo">Motivo</label><input id="motivo" name="motivo" maxlength="120" placeholder="Compra, nota 1234"></div>
+          <div><button class="botao">Registrar entrada</button></div>
+        </form>
+      </section>
+      <section class="folha">
+        <h2>Cadastro</h2>
+        <form class="formulario" asp-action="Detalhes" asp-route-id="@p.Id" method="post">
+          <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+          <div class="campo"><label asp-for="Form.Codigo"></label><input asp-for="Form.Codigo"><span asp-validation-for="Form.Codigo"></span></div>
+          <div class="campo"><label asp-for="Form.Nome"></label><input asp-for="Form.Nome"><span asp-validation-for="Form.Nome"></span></div>
+          <div class="campo"><label asp-for="Form.Preco"></label><input asp-for="Form.Preco" type="text" inputmode="decimal"><span class="dica">Não muda orçamentos já feitos.</span><span asp-validation-for="Form.Preco"></span></div>
+          <div class="campo"><label asp-for="Form.EstoqueMinimo"></label><input asp-for="Form.EstoqueMinimo" min="0"><span asp-validation-for="Form.EstoqueMinimo"></span></div>
+          <div><button class="botao leve">Salvar cadastro</button></div>
+        </form>
+      </section>
+    </div>
+  }
+</div>

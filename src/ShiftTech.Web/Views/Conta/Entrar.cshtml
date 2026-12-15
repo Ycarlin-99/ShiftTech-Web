@@ -1,0 +1,28 @@
+@model EntrarForm
+@inject IConfiguration Configuracao
+@{
+  Layout = "_LayoutPublico";
+  ViewData["Title"] = "Entrar";
+}
+<section class="folha">
+  <h1>Entrar</h1>
+  <form class="formulario" asp-action="Entrar" method="post">
+    <div asp-validation-summary="ModelOnly" class="aviso erro" role="alert"></div>
+    <input type="hidden" asp-for="Voltar">
+    <div class="campo"><label asp-for="Email"></label><input asp-for="Email" type="email" autocomplete="username" autofocus><span asp-validation-for="Email"></span></div>
+    <div class="campo"><label asp-for="Senha"></label><input asp-for="Senha" autocomplete="current-password"><span asp-validation-for="Senha"></span></div>
+    <button class="botao">Entrar</button>
+    @if (Configuracao.GetValue<bool>("Demonstracao"))
+    {
+      <div class="demo">
+        <p class="mudo">Versão de demonstração, com dados fictícios. Entre como:</p>
+        <div class="acoes">
+          @foreach (var conta in ShiftTech.Web.Dados.Demonstracao.Contas)
+          {
+            <button class="botao leve pequeno" data-email="@conta.Email" data-senha="@ShiftTech.Web.Dados.Demonstracao.Senha">@conta.Perfil.Nome()</button>
+          }
+        </div>
+      </div>
+    }
+  </form>
+</section>

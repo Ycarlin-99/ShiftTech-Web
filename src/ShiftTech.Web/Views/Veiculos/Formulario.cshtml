@@ -1,0 +1,31 @@
+@model VeiculoForm
+@{
+  ViewData["Title"] = Model.Id == 0 ? "Cadastrar veículo" : "Editar veículo";
+}
+<header class="topo">
+  <div><a class="voltar" asp-action="Index" asp-route-id="">Veículos</a><h1>@ViewData["Title"]</h1></div>
+</header>
+<section class="folha">
+  <form class="formulario" asp-action="Salvar" asp-route-id="" method="post">
+    <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+    <input type="hidden" asp-for="Id">
+    <div class="linha">
+      <div class="campo"><label asp-for="Placa"></label><input asp-for="Placa" maxlength="8" autocomplete="off"><span asp-validation-for="Placa"></span></div>
+      <div class="campo"><label asp-for="ClienteId"></label>
+        <select asp-for="ClienteId" asp-items="@(new SelectList(ViewBag.Clientes, "Id", "Nome"))"><option value="0">Escolha o cliente</option></select>
+        <span asp-validation-for="ClienteId"></span></div>
+    </div>
+    <div class="linha">
+      <div class="campo"><label asp-for="Marca"></label><input asp-for="Marca" autocomplete="off"><span asp-validation-for="Marca"></span></div>
+      <div class="campo"><label asp-for="Modelo"></label><input asp-for="Modelo" autocomplete="off"><span asp-validation-for="Modelo"></span></div>
+      <div class="campo"><label asp-for="Ano"></label><input asp-for="Ano" type="number"><span asp-validation-for="Ano"></span></div>
+    </div>
+    <div class="linha">
+      <div class="campo"><label asp-for="Cor"></label><input asp-for="Cor" autocomplete="off"><span asp-validation-for="Cor"></span></div>
+      <div class="campo"><label asp-for="Motor"></label><input asp-for="Motor" placeholder="1.0, 2.0 Turbo" autocomplete="off"><span asp-validation-for="Motor"></span></div>
+      <div class="campo"><label asp-for="Combustivel"></label>
+        <select asp-for="Combustivel" asp-items="@(new SelectList(VeiculoForm.Combustiveis))"><option value="">Não informado</option></select></div>
+    </div>
+    <div><button class="botao">Salvar veículo</button></div>
+  </form>
+</section>

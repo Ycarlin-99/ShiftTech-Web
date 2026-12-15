@@ -1,0 +1,37 @@
+@model AcompanharTela
+@{
+  Layout = "_LayoutPublico";
+  ViewData["Title"] = $"Acompanhar OS {Model.Numero}";
+  var mensagem = Model.Status switch
+  {
+    StatusOrdem.Aberta => "Recebemos o seu veículo e vamos avaliar o problema.",
+    StatusOrdem.AguardandoAprovacao => "O orçamento está pronto. Fale com a oficina para aprovar.",
+    StatusOrdem.EmAndamento => "O serviço está sendo feito.",
+    StatusOrdem.AguardandoPecas => "Estamos esperando a chegada de peças.",
+    StatusOrdem.Concluida => "Serviço concluído. Você já pode retirar o veículo.",
+    StatusOrdem.Entregue => "Veículo entregue. Obrigado pela confiança!",
+    _ => "Esta ordem de serviço foi cancelada."
+  };
+  var aberta = Model.Status is not (StatusOrdem.Concluida or StatusOrdem.Entregue or StatusOrdem.Cancelada);
+}
+<section class="folha">
+  <div>
+    <p class="mudo">OS @Model.Numero, placa @Model.PlacaParcial</p>
+    <h1>@Model.Veiculo</h1>
+  </div>
+  <div class="pilha">
+    <div><status valor="@Model.Status" /></div>
+    <p>@mensagem</p>
+    @if (aberta && Model.Previsao is { } previsao)
+    {
+      <p>Previsão de entrega: <strong>@previsao.ToString("dd/MM/yyyy")</strong></p>
+    }
+  </div>
+  <h2>Etapas</h2>
+  <ol class="tempo">
+    @foreach (var (status, data) in Model.Etapas.Reverse())
+    {
+      <li><strong>@status.Nome()</strong><small>@data.ToString("dd/MM/yyyy HH:mm")</small></li>
+    }
+  </ol>
+</section>

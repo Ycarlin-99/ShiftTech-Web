@@ -1,0 +1,36 @@
+using ShiftTech.Core;
+using ShiftTech.Web.Infra;
+
+namespace ShiftTech.Web.Models;
+
+public record CartaoPatio(int Id, string Placa, string Veiculo, string Cliente, string? Responsavel, StatusOrdem Status, DateOnly? Previsao, bool Atrasada);
+
+public record PainelTela(IReadOnlyList<CartaoPatio> Cartoes, decimal EntregueNoMes, int EntregasNoMes, int PecasBaixas, DateOnly Hoje)
+{
+    public int Atrasadas => Cartoes.Count(c => c.Atrasada);
+}
+
+public record LinhaCliente(int Id, string Nome, string Documento, string Telefone, string? Cidade, int Veiculos);
+
+public record ListaTela<T>(Pagina<T> Pagina, string? Busca);
+
+public record LinhaVeiculo(int Id, string Placa, string Descricao, int Ano, string? Cor, int ClienteId, string Cliente);
+
+public record LinhaOrdem(int Id, string Placa, string Veiculo, string Cliente, StatusOrdem Status, DateTime AbertaEm, DateOnly? Previsao, bool Atrasada, decimal Total);
+
+public record ListaOrdensTela(Pagina<LinhaOrdem> Pagina, string? Busca, StatusOrdem? Status, bool Atrasadas);
+
+public record ClienteTela(Cliente Cliente, IReadOnlyList<LinhaOrdem> Ordens);
+
+public record VeiculoTela(Veiculo Veiculo, IReadOnlyList<LinhaOrdem> Ordens);
+
+public record EscolherVeiculoTela(string? Busca, IReadOnlyList<LinhaVeiculo> Veiculos);
+
+public record AbrirOrdemTela(Veiculo Veiculo, AbrirOrdemForm Form, IReadOnlyList<Usuario> Mecanicos);
+
+public record OrdemTela(OrdemServico Ordem, DetalhesOrdemForm Form, IReadOnlyList<Peca> Pecas, IReadOnlyList<Usuario> Mecanicos, bool Atrasada);
+
+public record PecaTela(Peca Peca, PecaForm Form, IReadOnlyList<MovimentoEstoque> Movimentos);
+
+/// <summary>O que a página pública mostra. Sem nome, telefone, documento ou placa completa.</summary>
+public record AcompanharTela(int Numero, string Veiculo, string PlacaParcial, StatusOrdem Status, DateOnly? Previsao, IReadOnlyList<(StatusOrdem Status, DateTime Data)> Etapas);

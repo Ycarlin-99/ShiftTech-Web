@@ -1,0 +1,48 @@
+@model ClienteTela
+@{
+  var c = Model.Cliente;
+  ViewData["Title"] = c.Nome;
+  var endereco = string.Join(", ", new[] { c.Endereco, c.Cidade, c.Uf }.Where(t => !string.IsNullOrWhiteSpace(t)));
+}
+<header class="topo">
+  <div><a class="voltar" asp-action="Index" asp-route-id="">Clientes</a><h1>@c.Nome</h1></div>
+  <div class="acoes">
+    <form asp-action="Excluir" asp-route-id="@c.Id" method="post" data-confirma="Excluir o cadastro de @c.Nome?"><button class="botao perigo">Excluir</button></form>
+    <a class="botao leve" asp-action="Editar" asp-route-id="@c.Id">Editar</a>
+  </div>
+</header>
+<section class="folha">
+  <dl class="ficha">
+    <div><dt>@(c.Documento.Length == 11 ? "CPF" : "CNPJ")</dt><dd>@Documento.Formatar(c.Documento)</dd></div>
+    <div><dt>Telefone</dt><dd>@c.Telefone</dd></div>
+    <div><dt>E-mail</dt><dd>@(c.Email ?? "Não informado")</dd></div>
+    <div><dt>Endereço</dt><dd>@(endereco == "" ? "Não informado" : endereco)</dd></div>
+    <div><dt>Cliente desde</dt><dd>@c.CriadoEm.ToString("dd/MM/yyyy")</dd></div>
+  </dl>
+</section>
+<section class="folha">
+  <header><h2>Veículos</h2><a class="botao leve pequeno" asp-controller="Veiculos" asp-action="Novo" asp-route-id="" asp-route-clienteId="@c.Id">Cadastrar veículo</a></header>
+  @if (c.Veiculos.Count == 0)
+  {
+    <p class="vazio">Nenhum veículo cadastrado.</p>
+  }
+  <div class="escolha">
+    @foreach (var v in c.Veiculos.OrderBy(v => v.Descricao))
+    {
+      <a class="carro" asp-controller="Veiculos" asp-action="Detalhes" asp-route-id="@v.Id">
+        <placa numero="@v.Placa" /><strong>@v.Descricao</strong><small>@v.Ano @v.Cor</small>
+      </a>
+    }
+  </div>
+</section>
+<section class="folha">
+  <h2>Ordens de serviço</h2>
+  @if (Model.Ordens.Count == 0)
+  {
+    <p class="vazio">Nenhuma OS para este cliente.</p>
+  }
+  else
+  {
+    <partial name="_TabelaOrdens" model="Model.Ordens" />
+  }
+</section>

@@ -1,0 +1,78 @@
+# Shift Tech
+
+Sistema web de gestão para oficina mecânica: do carro que chega ao pátio até a entrega, com orçamento, estoque de peças e acompanhamento pelo cliente.
+
+![Pátio: cada veículo aparece na etapa em que está](docs/telas/patio.png)
+
+## O que faz
+
+- **Pátio**: os veículos na oficina, separados por etapa, com os atrasados em destaque.
+- **Ordem de serviço**: diagnóstico, peças, serviços, mão de obra, total, histórico de quem mudou o quê e versão para imprimir.
+- **Estoque ligado à OS**: adicionar uma peça dá baixa; remover o item ou cancelar a OS devolve.
+- **Link para o cliente**: acompanha o serviço pelo celular, sem login e sem expor dados pessoais.
+- **Perfis de acesso**: administrador, atendente e mecânico.
+
+| Ordem de serviço | O que o cliente vê |
+|---|---|
+| ![Ordem de serviço com itens, total e histórico](docs/telas/ordem.png) | ![Acompanhamento no celular](docs/telas/celular-acompanhar.png) |
+
+## Como rodar
+
+Você precisa do [SDK do .NET 10](https://dotnet.microsoft.com/download) ou mais novo e do SQL Server LocalDB, que vem com o Visual Studio.
+
+```
+dotnet run --project src/ShiftTech.Web
+```
+
+Abra http://localhost:5080. O banco é criado sozinho, com dados fictícios, e a tela de entrada tem um botão para cada perfil.
+
+Para usar outro SQL Server, troque a conexão `ShiftTech` em `appsettings.json`.
+
+### Testes
+
+```
+dotnet test
+```
+
+São testes das regras da oficina e do sistema inteiro, este contra um SQL Server real, em um banco temporário que é apagado no fim.
+
+## Tecnologias
+
+C#, ASP.NET Core MVC, Entity Framework Core, SQL Server, xUnit. HTML e CSS próprios, sem framework.
+
+## Organização
+
+| Pasta | Conteúdo |
+|---|---|
+| `src/ShiftTech.Core` | As regras da oficina. Não conhece tela nem banco. |
+| `src/ShiftTech.Web` | Controllers, views, banco (`Dados`) e segurança (`Infra`). |
+| `tests/ShiftTech.Tests` | Testes das regras e do sistema. |
+
+Para entender o código, siga uma ação do começo ao fim: o botão **Adicionar peça** em `Views/Ordens/Detalhes.cshtml`, depois `OrdensController.AdicionarPeca`, `OrdemServico.AdicionarPeca` e `Peca.Retirar`.
+
+## Decisões
+
+- **As regras ficam na classe `OrdemServico`.** Itens e status só mudam pelos métodos dela, então nenhuma tela consegue pular uma regra.
+- **O cliente da OS vem do veículo.** Não há como abrir uma OS com o cliente de um e o carro de outro.
+- **O preço é copiado para a OS.** Reajustar o catálogo não muda um orçamento já feito.
+- **Duas pessoas não gastam a mesma última peça.** O banco detecta a alteração simultânea (`rowversion`) e a segunda recebe um aviso.
+- **Uma OS é cancelada, nunca apagada.** O histórico continua lá.
+- **CNPJ com letras é aceito**, no formato alfanumérico.
+
+## Segurança
+
+Senhas com hash, bloqueio por 15 minutos após 5 erros, login obrigatório em todas as páginas por padrão, proteção contra CSRF e sessões encerradas ao trocar a senha ou o perfil.
+
+Fora da demonstração, deixe `Demonstracao` como `false` e defina o primeiro administrador por variáveis de ambiente: `Admin__Email` e `Admin__Senha`.
+
+## Origem
+
+Nasceu como projeto em equipe na disciplina de Programação Orientada a Objetos da Unifafibe, em Windows Forms ([repositório original](https://github.com/soNoo26/ProjetoPOO)). O tema, o nome e o logo vêm de lá. Esta versão foi reescrita para a web.
+
+| | Windows Forms | Esta versão |
+|---|---|---|
+| Acesso | Sem login, senha em texto no banco | Login com perfis e senha com hash |
+| Painel | Números fixos | Dados reais |
+| Peças | Digitadas à mão na OS | Estoque com entradas e saídas |
+| Status | Qualquer um para qualquer um | Etapas com regras |
+| Testes | Nenhum | Automatizados |

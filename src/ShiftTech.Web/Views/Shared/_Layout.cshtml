@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <partial name="_Cabeca" />
+</head>
+<body>
+  <div class="app">
+    <aside class="lateral">
+      <a class="marca" asp-controller="Painel" asp-action="Index" asp-route-id=""><img src="~/logo.png" alt="Shift Tech, ir para o pátio" width="336" height="291"></a>
+      <partial name="_Menu" />
+    </aside>
+    <details class="menu-movel">
+      <summary><span>Shift Tech</span><span>Menu</span></summary>
+      <partial name="_Menu" />
+    </details>
+    <main class="conteudo">
+      @if (TempData["Sucesso"] is string sucesso)
+      {
+        <p class="aviso sucesso" role="status">@sucesso</p>
+      }
+      @if (TempData["Erro"] is string erro)
+      {
+        <p class="aviso erro" role="alert">@erro</p>
+      }
+      @RenderBody()
+    </main>
+  </div>
+</body>
+</html>

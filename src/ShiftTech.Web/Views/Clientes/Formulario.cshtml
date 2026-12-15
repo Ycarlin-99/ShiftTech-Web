@@ -1,0 +1,28 @@
+@model ClienteForm
+@{
+  ViewData["Title"] = Model.Id == 0 ? "Cadastrar cliente" : "Editar cliente";
+}
+<header class="topo">
+  <div><a class="voltar" asp-action="Index" asp-route-id="">Clientes</a><h1>@ViewData["Title"]</h1></div>
+</header>
+<section class="folha">
+  <form class="formulario" asp-action="Salvar" asp-route-id="" method="post">
+    <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+    <input type="hidden" asp-for="Id">
+    <div class="linha">
+      <div class="campo"><label asp-for="Nome"></label><input asp-for="Nome" autocomplete="off"><span asp-validation-for="Nome"></span></div>
+      <div class="campo"><label asp-for="Documento"></label><input asp-for="Documento" autocomplete="off"><span asp-validation-for="Documento"></span></div>
+    </div>
+    <div class="linha">
+      <div class="campo"><label asp-for="Telefone"></label><input asp-for="Telefone" type="tel" autocomplete="off"><span asp-validation-for="Telefone"></span></div>
+      <div class="campo"><label asp-for="Email"></label><input asp-for="Email" autocomplete="off"><span asp-validation-for="Email"></span></div>
+    </div>
+    <div class="linha">
+      <div class="campo"><label asp-for="Cep"></label><input asp-for="Cep" inputmode="numeric" autocomplete="off"><span asp-validation-for="Cep"></span></div>
+      <div class="campo"><label asp-for="Endereco"></label><input asp-for="Endereco" autocomplete="off"><span asp-validation-for="Endereco"></span></div>
+      <div class="campo"><label asp-for="Cidade"></label><input asp-for="Cidade" autocomplete="off"><span asp-validation-for="Cidade"></span></div>
+      <div class="campo"><label asp-for="Uf"></label><input asp-for="Uf" maxlength="2" autocomplete="off"><span asp-validation-for="Uf"></span></div>
+    </div>
+    <div><button class="botao">Salvar cliente</button></div>
+  </form>
+</section>

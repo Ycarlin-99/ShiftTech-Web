@@ -1,0 +1,132 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using ShiftTech.Core;
+using ShiftTech.Web.Dados;
+using ShiftTech.Web.Infra;
+using ShiftTech.Web.Models;
+
+namespace ShiftTech.Web.Controllers;
+
+public class PecasController(OficinaDb db, Relogio relogio) : OficinaController
+{
+    public async Task<IActionResult> Index(string? busca, bool baixo = false, int pagina = 1)
+    {
+        var consulta = db.Pecas.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(busca))
+        {
+            var texto = busca.Trim();
+            consulta = consulta.Where(p => p.Nome.Contains(texto) || p.Codigo.Contains(texto));
+        }
+        if (baixo)
+            consulta = consulta.Where(p => p.Estoque <= p.EstoqueMinimo);
+        ViewBag.Baixo = baixo;
+        return View(new ListaTela<Peca>(await consulta.OrderBy(p => p.Nome).ThenBy(p => p.Id).PaginarAsync(pagina), busca));
+    }
+
+    [Authorize(Policy = Politicas.Atendimento)]
+    public IActionResult Nova() => View(new PecaForm());
+
+    [HttpPost, Authorize(Policy = Politicas.Atendimento)]
+    public async Task<IActionResult> Nova(PecaForm form)
+    {
+        if (!ModelState.IsValid)
+            return View(form);
+        var peca = new Peca();
+        Aplicar(form, peca);
+        if (form.EstoqueInicial > 0)
+            peca.DarEntrada(form.EstoqueInicial, "Estoque inicial", relogio.Agora);
+        db.Pecas.Add(peca);
+        if (!await SalvarAsync())
+            return View(form);
+        Avisar($"{peca.Nome}: peça cadastrada.");
+        return RedirectToAction(nameof(Detalhes), new { id = peca.Id });
+    }
+
+    public async Task<IActionResult> Detalhes(int id)
+    {
+        var peca = await db.Pecas.FindAsync(id);
+        return peca is null ? NotFound() : await TelaAsync(peca, new PecaForm
+        {
+            Id = peca.Id,
+            Codigo = peca.Codigo,
+            Nome = peca.Nome,
+            Preco = peca.Preco,
+            EstoqueMinimo = peca.EstoqueMinimo
+        });
+    }
+
+    [HttpPost, Authorize(Policy = Politicas.Atendimento)]
+    public async Task<IActionResult> Detalhes(int id, [Bind(Prefix = "Form")] PecaForm form)
+    {
+        var peca = await db.Pecas.FindAsync(id);
+        if (peca is null)
+            return NotFound();
+        if (!ModelState.IsValid)
+            return await TelaAsync(peca, form);
+        Aplicar(form, peca);
+        if (!await SalvarAsync("Form."))
+            return await TelaAsync(peca, form);
+        Avisar("Peça atualizada.");
+        return RedirectToAction(nameof(Detalhes), new { id });
+    }
+
+    [HttpPost, Authorize(Policy = Politicas.Atendimento)]
+    public async Task<IActionResult> Entrada(int id, int quantidade, string? motivo)
+    {
+        var peca = await db.Pecas.FindAsync(id);
+        if (peca is null)
+            return NotFound();
+        try
+        {
+            if (quantidade > 100_000)
+                throw new RegraDeNegocioException("Confira a quantidade: o limite por entrada é 100.000.");
+            motivo = string.IsNullOrWhiteSpace(motivo) ? "Compra" : motivo.Trim();
+            peca.DarEntrada(quantidade, motivo.Length > 120 ? motivo[..120] : motivo, relogio.Agora);
+            await db.SaveChangesAsync();
+            Avisar($"Entrada de {quantidade} registrada. Estoque atual: {peca.Estoque}.");
+        }
+        catch (RegraDeNegocioException erro)
+        {
+            AvisarErro(erro.Message);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            AvisarErro("O estoque mudou enquanto você digitava. Tente de novo.");
+        }
+        return RedirectToAction(nameof(Detalhes), new { id });
+    }
+
+    private static void Aplicar(PecaForm form, Peca peca)
+    {
+        peca.Codigo = form.Codigo.Trim().ToUpperInvariant();
+        peca.Nome = form.Nome.Trim();
+        peca.Preco = form.Preco;
+        peca.EstoqueMinimo = form.EstoqueMinimo;
+    }
+
+    private async Task<bool> SalvarAsync(string prefixo = "")
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            ModelState.AddModelError("", "O estoque desta peça mudou enquanto você editava. Abra a página de novo.");
+        }
+        catch (DbUpdateException erro) when (erro.EhDuplicado())
+        {
+            ModelState.AddModelError(prefixo + nameof(PecaForm.Codigo), "Já existe uma peça com este código.");
+        }
+        return false;
+    }
+
+    private async Task<IActionResult> TelaAsync(Peca peca, PecaForm form)
+    {
+        var movimentos = await db.Set<MovimentoEstoque>().AsNoTracking()
+            .Where(m => m.PecaId == peca.Id).OrderByDescending(m => m.Id).Take(30).ToListAsync();
+        return View("Detalhes", new PecaTela(peca, form, movimentos));
+    }
+}

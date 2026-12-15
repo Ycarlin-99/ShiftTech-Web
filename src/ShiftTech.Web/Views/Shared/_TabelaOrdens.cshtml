@@ -1,0 +1,20 @@
+@model IReadOnlyList<LinhaOrdem>
+<table class="tabela">
+  <thead>
+    <tr><th>OS</th><th>Placa</th><th>Veículo</th><th>Cliente</th><th>Status</th><th>Previsão</th><th class="direita">Total</th></tr>
+  </thead>
+  <tbody>
+    @foreach (var o in Model)
+    {
+      <tr>
+        <td data-nome="OS"><a asp-controller="Ordens" asp-action="Detalhes" asp-route-id="@o.Id">@o.Id</a></td>
+        <td data-nome="Placa"><placa numero="@o.Placa" /></td>
+        <td data-nome="Veículo">@o.Veiculo</td>
+        <td data-nome="Cliente">@o.Cliente</td>
+        <td data-nome="Status"><status valor="@o.Status" /></td>
+        <td data-nome="Previsão"><span class="@(o.Atrasada ? "atraso" : null)">@(o.Previsao?.ToString("dd/MM/yyyy") ?? "Sem data")@(o.Atrasada ? " (atrasada)" : "")</span></td>
+        <td data-nome="Total" class="direita numero">@o.Total.ToString("C")</td>
+      </tr>
+    }
+  </tbody>
+</table>

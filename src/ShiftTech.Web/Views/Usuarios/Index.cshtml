@@ -1,0 +1,21 @@
+@model IReadOnlyList<Usuario>
+@{
+  ViewData["Title"] = "Usuários";
+}
+<header class="topo"><div><h1>Usuários</h1></div><a class="botao" asp-action="Novo">Criar conta</a></header>
+<section class="folha">
+  <table class="tabela">
+    <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Situação</th></tr></thead>
+    <tbody>
+      @foreach (var u in Model)
+      {
+        <tr>
+          <td data-nome="Nome"><a asp-action="Editar" asp-route-id="@u.Id">@u.Nome</a></td>
+          <td data-nome="E-mail">@u.Email</td>
+          <td data-nome="Perfil">@u.Perfil.Nome()</td>
+          <td data-nome="Situação">@(u.Ativo ? "Ativa" : "Desativada")</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

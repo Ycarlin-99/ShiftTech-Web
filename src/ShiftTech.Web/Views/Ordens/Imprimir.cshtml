@@ -1,0 +1,44 @@
+@model OrdemServico
+@{
+  Layout = null;
+  ViewData["Title"] = $"OS {Model.Id}";
+}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <partial name="_Cabeca" />
+</head>
+<body>
+  <div class="barra-impressao"><button type="button" class="botao" data-imprimir>Imprimir ou salvar em PDF</button></div>
+  <main class="documento">
+    <header>
+      <div><h1>Shift Tech</h1><p>@(Model.PodeEditar ? "Orçamento" : "Ordem de serviço") nº @Model.Id</p></div>
+      <p class="direita">Aberta em @Model.AbertaEm.ToString("dd/MM/yyyy")<br>@Model.Status.Nome()</p>
+    </header>
+    <dl class="ficha">
+      <div><dt>Cliente</dt><dd>@Model.Cliente.Nome</dd></div>
+      <div><dt>Telefone</dt><dd>@Model.Cliente.Telefone</dd></div>
+      <div><dt>Veículo</dt><dd>@Model.Veiculo.Descricao, @Model.Veiculo.Ano</dd></div>
+      <div><dt>Placa</dt><dd>@Placa.Formatar(Model.Veiculo.Placa)</dd></div>
+      <div><dt>Previsão</dt><dd>@(Model.Previsao?.ToString("dd/MM/yyyy") ?? "A combinar")</dd></div>
+    </dl>
+    <div><h3>Problema relatado</h3><p class="quebra">@Model.Problema</p></div>
+    @if (Model.Diagnostico is not null)
+    {
+      <div><h3>Diagnóstico</h3><p class="quebra">@Model.Diagnostico</p></div>
+    }
+    <table class="tabela">
+      <thead><tr><th>Descrição</th><th class="direita">Qtd.</th><th class="direita">Unitário</th><th class="direita">Subtotal</th></tr></thead>
+      <tbody>
+        @foreach (var i in Model.Itens.OrderBy(i => i.Id))
+        {
+          <tr><td data-nome="Item">@i.Descricao</td><td data-nome="Quantidade" class="direita numero">@i.Quantidade</td><td data-nome="Unitário" class="direita numero">@i.ValorUnitario.ToString("C")</td><td data-nome="Subtotal" class="direita numero">@i.Subtotal.ToString("C")</td></tr>
+        }
+        <tr><td data-nome="Item">Mão de obra</td><td></td><td></td><td data-nome="Subtotal" class="direita numero">@Model.MaoDeObra.ToString("C")</td></tr>
+      </tbody>
+      <tfoot><tr class="total"><td colspan="3">Total</td><td class="direita numero">@Model.Total.ToString("C")</td></tr></tfoot>
+    </table>
+    <div class="assinaturas"><p>Cliente</p><p>Shift Tech</p></div>
+  </main>
+</body>
+</html>

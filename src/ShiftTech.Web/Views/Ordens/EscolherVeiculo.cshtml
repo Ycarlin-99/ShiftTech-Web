@@ -1,0 +1,31 @@
+@model EscolherVeiculoTela
+@{
+  ViewData["Title"] = "Abrir OS";
+}
+<header class="topo">
+  <div>
+    <a class="voltar" asp-action="Index">Ordens de serviço</a>
+    <h1>Qual veículo chegou?</h1>
+  </div>
+  <a class="botao leve" asp-controller="Veiculos" asp-action="Novo">Cadastrar veículo</a>
+</header>
+<section class="folha">
+  <form class="filtros" method="get">
+    <div class="campo"><label for="busca">Placa, modelo ou cliente</label><input id="busca" name="busca" type="search" value="@Model.Busca" autofocus></div>
+    <button class="botao leve">Buscar</button>
+  </form>
+  @if (Model.Veiculos.Count == 0)
+  {
+    <p class="vazio">Nenhum veículo encontrado. Confira a placa ou cadastre o veículo.</p>
+  }
+  <div class="escolha">
+    @foreach (var v in Model.Veiculos)
+    {
+      <a class="carro" asp-action="Nova" asp-route-veiculoId="@v.Id">
+        <placa numero="@v.Placa" />
+        <strong>@v.Descricao</strong>
+        <small>@v.Cliente</small>
+      </a>
+    }
+  </div>
+</section>

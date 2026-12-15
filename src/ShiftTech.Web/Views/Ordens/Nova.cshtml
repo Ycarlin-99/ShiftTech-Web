@@ -1,0 +1,27 @@
+@model AbrirOrdemTela
+@{
+  ViewData["Title"] = "Abrir OS";
+}
+<header class="topo">
+  <div>
+    <a class="voltar" asp-action="Nova">Escolher outro veículo</a>
+    <h1>Abrir OS</h1>
+  </div>
+</header>
+<section class="folha">
+  <div class="acoes placa-grande">
+    <placa numero="@Model.Veiculo.Placa" />
+    <div><h2>@Model.Veiculo.Descricao</h2><p class="mudo">@Model.Veiculo.Cliente.Nome, @Model.Veiculo.Cliente.Telefone</p></div>
+  </div>
+  <form class="formulario" asp-action="Nova" method="post">
+    <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+    <input type="hidden" asp-for="Form.VeiculoId">
+    <div class="campo"><label asp-for="Form.Problema"></label><textarea asp-for="Form.Problema" autofocus></textarea><span asp-validation-for="Form.Problema"></span></div>
+    <div class="linha">
+      <div class="campo"><label asp-for="Form.Previsao"></label><input asp-for="Form.Previsao" type="date" asp-format="{0:yyyy-MM-dd}"><span asp-validation-for="Form.Previsao"></span></div>
+      <div class="campo"><label asp-for="Form.ResponsavelId"></label>
+        <select asp-for="Form.ResponsavelId" asp-items="@(new SelectList(Model.Mecanicos, "Id", "Nome"))"><option value="">A definir</option></select></div>
+    </div>
+    <div><button class="botao">Abrir OS</button></div>
+  </form>
+</section>

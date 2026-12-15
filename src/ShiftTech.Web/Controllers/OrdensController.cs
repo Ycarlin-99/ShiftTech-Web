@@ -1,0 +1,189 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using ShiftTech.Core;
+using ShiftTech.Web.Dados;
+using ShiftTech.Web.Infra;
+using ShiftTech.Web.Models;
+
+namespace ShiftTech.Web.Controllers;
+
+public class OrdensController(OficinaDb db, Relogio relogio) : OficinaController
+{
+    public async Task<IActionResult> Index(string? busca, StatusOrdem? status, bool atrasadas = false, int pagina = 1)
+    {
+        IQueryable<OrdemServico> consulta = db.Ordens;
+        if (status is not null)
+            consulta = consulta.Where(o => o.Status == status);
+        if (atrasadas)
+            consulta = consulta.SoAtrasadas(relogio.Hoje);
+        if (!string.IsNullOrWhiteSpace(busca))
+        {
+            var texto = busca.Trim();
+            var placa = Placa.Normalizar(texto);
+            _ = int.TryParse(texto.TrimStart('#'), out var numero);
+            consulta = consulta.Where(o => o.Id == numero || (placa != "" && o.Veiculo.Placa.Contains(placa))
+                || o.Cliente.Nome.Contains(texto) || (o.Veiculo.Marca + " " + o.Veiculo.Modelo).Contains(texto));
+        }
+
+        var linhas = await consulta.OrderByDescending(o => o.Id).ParaLinhas(relogio.Hoje).PaginarAsync(pagina);
+        return View(new ListaOrdensTela(linhas, busca, status, atrasadas));
+    }
+
+    [Authorize(Policy = Politicas.Atendimento)]
+    public async Task<IActionResult> Nova(int? veiculoId, string? busca)
+    {
+        if (veiculoId is null)
+        {
+            var veiculos = await db.Veiculos.Buscar(busca).OrderByDescending(v => v.Id).Take(12).ParaLinhas().ToListAsync();
+            return View("EscolherVeiculo", new EscolherVeiculoTela(busca, veiculos));
+        }
+        return await AberturaAsync(new AbrirOrdemForm { VeiculoId = veiculoId.Value, Previsao = relogio.Hoje.AddDays(3) });
+    }
+
+    [HttpPost, Authorize(Policy = Politicas.Atendimento)]
+    public async Task<IActionResult> Nova([Bind(Prefix = "Form")] AbrirOrdemForm form)
+    {
+        if (!ModelState.IsValid)
+            return await AberturaAsync(form);
+        var veiculo = await db.Veiculos.Include(v => v.Cliente).SingleOrDefaultAsync(v => v.Id == form.VeiculoId);
+        if (veiculo is null || !await ResponsavelValidoAsync(form.ResponsavelId))
+            return NotFound();
+
+        try
+        {
+            var ordem = new OrdemServico(veiculo, form.Problema, form.Previsao, form.ResponsavelId, User.NomeDoUsuario(), relogio.Agora);
+            db.Ordens.Add(ordem);
+            await db.SaveChangesAsync();
+            Avisar($"OS {ordem.Id} aberta.");
+            return RedirectToAction(nameof(Detalhes), new { id = ordem.Id });
+        }
+        catch (RegraDeNegocioException erro)
+        {
+            ModelState.AddModelError("", erro.Message);
+            return await AberturaAsync(form);
+        }
+    }
+
+    public async Task<IActionResult> Detalhes(int id)
+    {
+        var ordem = await CarregarAsync(id);
+        if (ordem is null)
+            return NotFound();
+        return await TelaAsync(ordem, new DetalhesOrdemForm
+        {
+            Diagnostico = ordem.Diagnostico,
+            Observacoes = ordem.Observacoes,
+            MaoDeObra = ordem.MaoDeObra,
+            Previsao = ordem.Previsao,
+            ResponsavelId = ordem.ResponsavelId
+        });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Detalhes(int id, [Bind(Prefix = "Form")] DetalhesOrdemForm form)
+    {
+        var ordem = await CarregarAsync(id);
+        if (ordem is null || !await ResponsavelValidoAsync(form.ResponsavelId, ordem.ResponsavelId))
+            return NotFound();
+        if (!ModelState.IsValid)
+            return await TelaAsync(ordem, form);
+
+        try
+        {
+            ordem.AtualizarDetalhes(form.Diagnostico, form.Observacoes, form.MaoDeObra, form.Previsao, form.ResponsavelId, relogio.Agora);
+            await db.SaveChangesAsync();
+        }
+        catch (RegraDeNegocioException erro)
+        {
+            ModelState.AddModelError("", erro.Message);
+            return await TelaAsync(ordem, form);
+        }
+        Avisar("Alterações salvas.");
+        return RedirectToAction(nameof(Detalhes), new { id });
+    }
+
+    [HttpPost]
+    public Task<IActionResult> AdicionarPeca(int id, int pecaId, int quantidade) => AlterarAsync(id, async ordem =>
+    {
+        var peca = await db.Pecas.FindAsync(pecaId) ?? throw new RegraDeNegocioException("Escolha uma peça.");
+        ordem.AdicionarPeca(peca, quantidade, relogio.Agora);
+        return $"{peca.Nome}: peça adicionada.";
+    });
+
+    [HttpPost]
+    public Task<IActionResult> AdicionarServico(int id, string? descricao, decimal? valor) => AlterarAsync(id, ordem =>
+    {
+        if (valor is null)
+            throw new RegraDeNegocioException("Informe o valor do serviço, como 89,90.");
+        ordem.AdicionarServico(descricao is { Length: > 200 } ? descricao[..200] : descricao ?? "", valor.Value);
+        return Task.FromResult("Serviço adicionado.");
+    });
+
+    [HttpPost]
+    public Task<IActionResult> RemoverItem(int id, int itemId) => AlterarAsync(id, ordem =>
+    {
+        ordem.RemoverItem(itemId, relogio.Agora);
+        return Task.FromResult("Item removido.");
+    });
+
+    [HttpPost]
+    public async Task<IActionResult> AlterarStatus(int id, StatusOrdem status)
+    {
+        // Entregar e cancelar envolvem o cliente e o pagamento: só o atendimento pode.
+        if (status is StatusOrdem.Entregue or StatusOrdem.Cancelada && !User.FazAtendimento())
+            return Forbid();
+
+        return await AlterarAsync(id, ordem =>
+        {
+            ordem.AlterarStatus(status, User.NomeDoUsuario(), relogio.Agora);
+            return Task.FromResult($"OS {id}: {status.Nome().ToLower()}.");
+        });
+    }
+
+    public async Task<IActionResult> Imprimir(int id) => await CarregarAsync(id) is { } ordem ? View(ordem) : NotFound();
+
+    /// <summary>Executa uma mudança na OS e traduz regras e conflitos em mensagens para a tela.</summary>
+    private async Task<IActionResult> AlterarAsync(int id, Func<OrdemServico, Task<string>> mudar)
+    {
+        var ordem = await CarregarAsync(id);
+        if (ordem is null)
+            return NotFound();
+        try
+        {
+            var mensagem = await mudar(ordem);
+            await db.SaveChangesAsync();
+            Avisar(mensagem);
+        }
+        catch (RegraDeNegocioException erro)
+        {
+            AvisarErro(erro.Message);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            AvisarErro("Outra pessoa mudou estes dados ao mesmo tempo. Confira e tente de novo.");
+        }
+        return RedirectToAction(nameof(Detalhes), new { id });
+    }
+
+    private Task<OrdemServico?> CarregarAsync(int id) =>
+        db.Ordens
+            .Include(o => o.Cliente).Include(o => o.Veiculo).Include(o => o.Responsavel)
+            .Include(o => o.Itens).ThenInclude(i => i.Peca).Include(o => o.Historico)
+            .AsSplitQuery().SingleOrDefaultAsync(o => o.Id == id);
+
+    private async Task<bool> ResponsavelValidoAsync(int? responsavelId, int? atual = null) =>
+        responsavelId is null || (await db.MecanicosAsync(atual)).Any(u => u.Id == responsavelId);
+
+    private async Task<IActionResult> TelaAsync(OrdemServico ordem, DetalhesOrdemForm form)
+    {
+        var pecas = ordem.PodeEditar ? await db.Pecas.AsNoTracking().OrderBy(p => p.Nome).ToListAsync() : [];
+        return View("Detalhes", new OrdemTela(ordem, form, pecas, await db.MecanicosAsync(ordem.ResponsavelId), ordem.EstaAtrasada(relogio.Agora)));
+    }
+
+    private async Task<IActionResult> AberturaAsync(AbrirOrdemForm form)
+    {
+        var veiculo = await db.Veiculos.AsNoTracking().Include(v => v.Cliente).SingleOrDefaultAsync(v => v.Id == form.VeiculoId);
+        return veiculo is null ? NotFound() : View("Nova", new AbrirOrdemTela(veiculo, form, await db.MecanicosAsync()));
+    }
+}
