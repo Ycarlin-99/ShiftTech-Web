@@ -28,9 +28,14 @@ public class Oficina : WebApplicationFactory<Program>
 
     protected virtual void Configurar(IWebHostBuilder builder) => builder.UseSetting("Demonstracao", "true");
 
+    protected virtual string Endereco => "http://localhost";
+
+    public HttpClient Visitante() =>
+        CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri(Endereco) });
+
     public async Task<HttpClient> EntrarAsync(Perfil perfil)
     {
-        var cliente = CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var cliente = Visitante();
         var email = Demonstracao.Contas.Single(c => c.Perfil == perfil).Email;
         var resposta = await cliente.EnviarAsync("/conta/entrar", "/conta/entrar", ("Email", email), ("Senha", Demonstracao.Senha));
         Assert.Equal("/", resposta.Headers.Location?.ToString());

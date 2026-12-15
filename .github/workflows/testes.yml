@@ -1,5 +1,7 @@
 name: Testes
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 
 jobs:
   testes:
@@ -22,3 +24,21 @@ jobs:
       - run: dotnet test
         env:
           SHIFTTECH_TESTE_SQL: Server=localhost;User Id=sa;Password=Teste-local-123;TrustServerCertificate=True
+
+  # Só roda depois que a variável AZURE_APP é criada no repositório. Veja docs/publicar.md.
+  publicar:
+    needs: testes
+    if: vars.AZURE_APP != '' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency: publicar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish src/ShiftTech.Web -c Release -o publicado
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_APP }}
+          publish-profile: ${{ secrets.AZURE_PERFIL }}
+          package: publicado

@@ -49,6 +49,8 @@ Abra http://localhost:5080. O banco é criado sozinho, com dados fictícios, e a
 
 Para usar outro SQL Server, troque a conexão `ShiftTech` em `appsettings.json`.
 
+Para colocar na internet, siga [docs/publicar.md](docs/publicar.md).
+
 ### Testes
 
 ```
@@ -88,6 +90,8 @@ Para entender o código, siga uma ação do começo ao fim: o botão **Adicionar
 Senhas com hash, bloqueio por 15 minutos após 5 erros, login obrigatório em todas as páginas por padrão, proteção contra CSRF e sessões encerradas ao trocar a senha ou o perfil.
 
 Fora da demonstração, deixe `Demonstracao` como `false` e defina o primeiro administrador por variáveis de ambiente: `Admin__Email` e `Admin__Senha`.
+
+Na demonstração pública, os dados são restaurados todo dia, as contas abertas a visitantes não podem ser mudadas e há limite de pedidos por minuto. A restauração se recusa a apagar um banco que não seja de demonstração.
 
 ## Origem
 

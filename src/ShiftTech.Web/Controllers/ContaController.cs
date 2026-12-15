@@ -8,7 +8,7 @@ using ShiftTech.Web.Models;
 
 namespace ShiftTech.Web.Controllers;
 
-public class ContaController(OficinaDb db, ServicoDeAcesso acesso) : OficinaController
+public class ContaController(OficinaDb db, ServicoDeAcesso acesso, ModoDemonstracao modo) : OficinaController
 {
     [AllowAnonymous]
     public IActionResult Entrar(string? voltar) =>
@@ -48,6 +48,8 @@ public class ContaController(OficinaDb db, ServicoDeAcesso acesso) : OficinaCont
             return NotFound();
         if (ModelState.IsValid && !acesso.SenhaConfere(usuario, form.Atual))
             ModelState.AddModelError(nameof(form.Atual), "A senha atual não confere.");
+        if (modo.Protege(usuario.Email))
+            ModelState.AddModelError("", "Esta conta é usada por todos os visitantes da demonstração, então a senha não muda.");
         if (!ModelState.IsValid)
             return View(form);
 

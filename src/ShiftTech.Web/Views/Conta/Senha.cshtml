@@ -5,6 +5,7 @@
 <header class="topo"><div><h1>Trocar senha</h1></div></header>
 <section class="folha">
   <form class="formulario" asp-action="Senha" method="post">
+    <div asp-validation-summary="ModelOnly" class="aviso erro" role="alert"></div>
     <div class="linha">
       <div class="campo"><label asp-for="Atual"></label><input asp-for="Atual" autocomplete="current-password"><span asp-validation-for="Atual"></span></div>
       <div class="campo"><label asp-for="Nova"></label><input asp-for="Nova" autocomplete="new-password"><span asp-validation-for="Nova"></span></div>

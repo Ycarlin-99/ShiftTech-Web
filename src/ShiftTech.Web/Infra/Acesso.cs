@@ -23,7 +23,7 @@ public static class Politicas
 }
 
 /// <summary>Login, senha e bloqueio por tentativas.</summary>
-public class ServicoDeAcesso(OficinaDb db, IPasswordHasher<Usuario> hasher, Relogio relogio)
+public class ServicoDeAcesso(OficinaDb db, IPasswordHasher<Usuario> hasher, Relogio relogio, ModoDemonstracao modo)
 {
     private const int MaximoDeFalhas = 5;
     private static readonly TimeSpan TempoDeBloqueio = TimeSpan.FromMinutes(15);
@@ -56,6 +56,8 @@ public class ServicoDeAcesso(OficinaDb db, IPasswordHasher<Usuario> hasher, Relo
 
         if (!SenhaConfere(usuario, senha))
         {
+            if (modo.Protege(usuario.Email))
+                return null;
             usuario.FalhasDeLogin++;
             if (usuario.FalhasDeLogin >= MaximoDeFalhas)
             {

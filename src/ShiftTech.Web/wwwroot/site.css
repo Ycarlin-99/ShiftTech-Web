@@ -56,6 +56,9 @@ a { color: var(--azul); text-underline-offset: 3px; }
 .voltar { font-size: .92rem; }
 .acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
+.faixa { background: var(--ambar-fundo); color: #5c3a00; padding: 8px clamp(16px, 3.5vw, 48px); text-align: center; font-size: .94rem; }
+.faixa a { color: inherit; font-weight: 600; white-space: nowrap; }
+
 /* Botões */
 .botao { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 8px 18px; border-radius: var(--raio); border: 1px solid var(--azul); background: var(--azul); color: #fff; font: 600 1rem/1.2 var(--texto); text-decoration: none; cursor: pointer; white-space: nowrap; }
 .botao:hover { background: #094f9f; border-color: #094f9f; }

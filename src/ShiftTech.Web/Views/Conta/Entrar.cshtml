@@ -1,5 +1,5 @@
 @model EntrarForm
-@inject IConfiguration Configuracao
+@inject ShiftTech.Web.Dados.ModoDemonstracao Modo
 @{
   Layout = "_LayoutPublico";
   ViewData["Title"] = "Entrar";
@@ -12,7 +12,7 @@
     <div class="campo"><label asp-for="Email"></label><input asp-for="Email" type="email" autocomplete="username" autofocus><span asp-validation-for="Email"></span></div>
     <div class="campo"><label asp-for="Senha"></label><input asp-for="Senha" autocomplete="current-password"><span asp-validation-for="Senha"></span></div>
     <button class="botao">Entrar</button>
-    @if (Configuracao.GetValue<bool>("Demonstracao"))
+    @if (Modo.Ativa)
     {
       <div class="demo">
         <p class="mudo">Versão de demonstração, com dados fictícios. Entre como:</p>

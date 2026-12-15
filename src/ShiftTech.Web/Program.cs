@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -10,7 +11,13 @@ using ShiftTech.Web.Infra;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<OficinaDb>(o => o.UseSqlServer(builder.Configuration.GetConnectionString("ShiftTech")));
+builder.Services.AddDbContext<OficinaDb>(o => o.UseSqlServer(
+    builder.Configuration.GetConnectionString("ShiftTech"),
+    // O banco gratuito do Azure dorme quando ninguém usa e leva alguns segundos para acordar.
+    sql => sql.EnableRetryOnFailure()));
+builder.Services.AddSingleton<ModoDemonstracao>();
+builder.Services.AddSingleton<RestauradorDemonstracao>();
+builder.Services.AddHostedService(s => s.GetRequiredService<RestauradorDemonstracao>());
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Relogio>();
 builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
@@ -38,6 +45,10 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Politicas.Precos, p => p.RequireClaim(UsuarioExtensoes.PermissaoClaim, Politicas.Precos))
     .AddPolicy(Politicas.Financeiro, p => p.RequireClaim(UsuarioExtensoes.PermissaoClaim, Politicas.Financeiro));
 
+builder.Services.AddAntiforgery(o => o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
+// Na nuvem, o HTTPS termina antes do sistema, que não descobre a porta sozinho.
+if (builder.Configuration.GetValue<bool>("DemonstracaoPublica"))
+    builder.Services.AddHttpsRedirection(o => o.HttpsPort = 443);
 builder.Services.AddRouting(o => o.LowercaseUrls = true);
 builder.Services.AddControllersWithViews(o =>
 {
@@ -53,7 +64,26 @@ builder.Services.AddControllersWithViews(o =>
     mensagens.SetValueMustBeANumberAccessor(_ => "Informe um número.");
 });
 
+// Na internet, limita os pedidos de cada endereço por minuto.
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.OnRejected = async (recusado, cancelar) =>
+    {
+        recusado.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        await recusado.HttpContext.Response.WriteAsync("Muitos pedidos em pouco tempo. Espere um minuto e tente de novo.", cancelar);
+    };
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(contexto =>
+    {
+        var envio = HttpMethods.IsPost(contexto.Request.Method);
+        return RateLimitPartition.GetFixedWindowLimiter(
+            $"{contexto.Connection.RemoteIpAddress} {envio}",
+            _ => new FixedWindowRateLimiterOptions { Window = TimeSpan.FromMinutes(1), PermitLimit = envio ? 40 : 300 });
+    });
+});
+
 var app = builder.Build();
+var modo = app.Services.GetRequiredService<ModoDemonstracao>();
 
 var ptBr = CultureInfo.GetCultureInfo("pt-BR");
 app.UseRequestLocalization(new RequestLocalizationOptions
@@ -70,6 +100,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
     app.UseHttpsRedirection();
 }
+// Antes das páginas de erro, para um erro não contar como dois pedidos.
+if (modo.Publica)
+    app.UseRateLimiter();
 app.UseStatusCodePagesWithReExecute("/erro/{0}");
 
 app.Use(async (contexto, proximo) =>
@@ -96,10 +129,21 @@ static async Task PrepararBancoAsync(WebApplication app)
 {
     await using var escopo = app.Services.CreateAsyncScope();
     var db = escopo.ServiceProvider.GetRequiredService<OficinaDb>();
+
+    // Com o nome errado, o EF criaria um banco novo no Azure, que pode ser cobrado.
+    if (db.Database.GetDbConnection().DataSource.Contains("database.windows.net") && !await db.Database.CanConnectAsync())
+        throw new InvalidOperationException("Não foi possível abrir o banco no Azure. Confira o nome, a senha e o firewall.");
     await db.Database.MigrateAsync();
 
+    var modo = app.Services.GetRequiredService<ModoDemonstracao>();
+    if (modo.Publica)
+    {
+        await app.Services.GetRequiredService<RestauradorDemonstracao>().RestaurarAsync();
+        return;
+    }
+
     var hasher = escopo.ServiceProvider.GetRequiredService<IPasswordHasher<Usuario>>();
-    if (app.Configuration.GetValue<bool>("Demonstracao"))
+    if (modo.Ativa)
     {
         await Demonstracao.CriarAsync(db, hasher, escopo.ServiceProvider.GetRequiredService<Relogio>());
         return;

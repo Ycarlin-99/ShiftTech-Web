@@ -9,7 +9,7 @@ using ShiftTech.Web.Models;
 namespace ShiftTech.Web.Controllers;
 
 [Authorize(Policy = Politicas.Administracao)]
-public class UsuariosController(OficinaDb db, ServicoDeAcesso acesso) : OficinaController
+public class UsuariosController(OficinaDb db, ServicoDeAcesso acesso, ModoDemonstracao modo) : OficinaController
 {
     public async Task<IActionResult> Index() =>
         View(await db.Usuarios.AsNoTracking().OrderByDescending(u => u.Ativo).ThenBy(u => u.Nome).ToListAsync());
@@ -36,6 +36,11 @@ public class UsuariosController(OficinaDb db, ServicoDeAcesso acesso) : OficinaC
         var usuario = novo ? new Usuario() : await db.Usuarios.FindAsync(form.Id);
         if (usuario is null)
             return NotFound();
+        if (!novo && modo.Protege(usuario.Email))
+        {
+            ModelState.AddModelError("", "Esta conta é usada por todos os visitantes da demonstração e não muda. Para testar as permissões, crie outra conta.");
+            return View("Formulario", form);
+        }
 
         // O administrador já pode tudo: nada fica marcado, para não sobrar acesso se ele mudar de perfil.
         var permissoes = form.Perfil == Perfil.Administrador
