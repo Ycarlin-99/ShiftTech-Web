@@ -509,6 +509,10 @@ namespace ShiftTech.Web.Dados.Migrations
                     b.Property<int>("ClienteId")
                         .HasColumnType("int");
 
+                    b.Property<string>("CodigoMotor")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Combustivel")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
@@ -542,6 +546,10 @@ namespace ShiftTech.Web.Dados.Migrations
                         .HasMaxLength(7)
                         .HasColumnType("nvarchar(7)")
                         .HasComputedColumnSql("CONVERT(nvarchar(7), LEFT([Placa], 4) + TRANSLATE(SUBSTRING([Placa], 5, 1), '0123456789', 'ABCDEFGHIJ') + SUBSTRING([Placa], 6, 2))", true);
+
+                    b.Property<string>("Versao")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
 
                     b.HasKey("Id");
 

@@ -24,12 +24,17 @@
     </div>
     <div class="linha">
       <div class="campo"><label asp-for="Marca"></label><input asp-for="Marca" list="marcas" autocomplete="off"><span asp-validation-for="Marca"></span></div>
-      <div class="campo"><label asp-for="Modelo"></label><input asp-for="Modelo" list="modelos" autocomplete="off"><span class="dica">Escolha na lista ou digite, se não estiver nela.</span><span asp-validation-for="Modelo"></span></div>
+      <div class="campo"><label asp-for="Modelo"></label><input asp-for="Modelo" list="modelos" autocomplete="off"><span asp-validation-for="Modelo"></span></div>
+      <div class="campo"><label asp-for="Versao"></label><input asp-for="Versao" list="versoes" autocomplete="off"><span asp-validation-for="Versao"></span></div>
       <div class="campo"><label asp-for="Ano"></label><input asp-for="Ano" type="number"><span asp-validation-for="Ano"></span></div>
+    </div>
+    <p class="mudo">Escolha a marca primeiro: modelos, versões e motores aparecem conforme o carro. O que não estiver na lista pode ser digitado.</p>
+    <div class="linha">
+      <div class="campo"><label asp-for="Motor"></label><input asp-for="Motor" list="motores" placeholder="1.0, 2.0 Turbo" autocomplete="off"><span class="dica" id="tipo-motor" aria-live="polite"></span><span asp-validation-for="Motor"></span></div>
+      <div class="campo"><label asp-for="CodigoMotor"></label><input asp-for="CodigoMotor" placeholder="EA888, Firefly" autocomplete="off"><span class="dica">A família do motor. O código exato é o gravado no bloco.</span><span asp-validation-for="CodigoMotor"></span></div>
     </div>
     <div class="linha">
       <div class="campo"><label asp-for="Cor"></label><input asp-for="Cor" autocomplete="off"><span asp-validation-for="Cor"></span></div>
-      <div class="campo"><label asp-for="Motor"></label><input asp-for="Motor" placeholder="1.0, 2.0 Turbo" autocomplete="off"><span asp-validation-for="Motor"></span></div>
       <div class="campo"><label asp-for="Combustivel"></label>
         <select asp-for="Combustivel" asp-items="@(new SelectList(VeiculoForm.Combustiveis))"><option value="">Não informado</option></select></div>
     </div>
@@ -45,6 +50,8 @@
         <option value="@opcao.Modelo" data-marca="@opcao.Marca">@opcao.Marca</option>
       }
     </datalist>
+    <datalist id="versoes"></datalist>
+    <datalist id="motores"></datalist>
     <div><button class="botao">Salvar veículo</button></div>
   </form>
 </section>

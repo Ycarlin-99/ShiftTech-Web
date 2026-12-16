@@ -32,6 +32,23 @@ public class VeiculosController(OficinaDb db, Relogio relogio) : OficinaControll
     public async Task<IActionResult> Editar(int id) =>
         await db.Veiculos.FindAsync(id) is { } veiculo ? await FormularioAsync(VeiculoForm.De(veiculo)) : NotFound();
 
+    /// <summary>Versões e motores do modelo escolhido, mais os que a oficina já cadastrou nele.</summary>
+    [Authorize(Policy = Politicas.Atendimento)]
+    public async Task<IActionResult> Opcoes(string? marca, string? modelo)
+    {
+        (marca, modelo) = CatalogoVeiculos.Ajustar(marca ?? "", modelo ?? "", await OpcoesAsync());
+        var cadastrados = await db.Veiculos.Where(v => v.Marca == marca && v.Modelo == modelo)
+            .Select(v => new { v.Versao, v.Motor, v.CodigoMotor }).Distinct().ToListAsync();
+
+        var versoes = CatalogoVersoes.De(marca, modelo)
+            .Concat(cadastrados.Where(c => c.Versao is not null).Select(c => c.Versao!))
+            .DistinctBy(CatalogoVeiculos.Chave).Order();
+        var motores = CatalogoMotores.De(marca, modelo)
+            .Concat(cadastrados.Where(c => c.Motor is not null && c.CodigoMotor is not null).Select(c => new Motor(c.Motor!, c.CodigoMotor!, "", null)))
+            .DistinctBy(m => CatalogoVeiculos.Chave(m.Nome)).OrderBy(m => m.Nome);
+        return Json(new { versoes, motores });
+    }
+
     [HttpPost, Authorize(Policy = Politicas.Atendimento)]
     public async Task<IActionResult> Salvar(VeiculoForm form)
     {
@@ -44,6 +61,8 @@ public class VeiculosController(OficinaDb db, Relogio relogio) : OficinaControll
 
         // "vw" e "gol" viram "Volkswagen" e "Gol", para o mesmo modelo não aparecer com dois nomes.
         (form.Marca, form.Modelo) = CatalogoVeiculos.Ajustar(form.Marca, form.Modelo, await OpcoesAsync());
+        if (string.IsNullOrWhiteSpace(form.CodigoMotor))
+            form.CodigoMotor = CatalogoMotores.Procurar(form.Marca, form.Modelo, form.Motor)?.Codigo;
 
         var veiculo = form.Id == 0 ? new Veiculo() : await db.Veiculos.FindAsync(form.Id);
         if (veiculo is null)

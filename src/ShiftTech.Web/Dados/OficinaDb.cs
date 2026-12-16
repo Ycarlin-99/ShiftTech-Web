@@ -47,7 +47,9 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
             e.Property(v => v.Marca).HasMaxLength(60);
             e.Property(v => v.Modelo).HasMaxLength(80);
             e.Property(v => v.Cor).HasMaxLength(30);
+            e.Property(v => v.Versao).HasMaxLength(60);
             e.Property(v => v.Motor).HasMaxLength(30);
+            e.Property(v => v.CodigoMotor).HasMaxLength(20);
             e.Property(v => v.Combustivel).HasMaxLength(20);
             // Mesma conta de Placa.ParaMercosul, feita no banco para valer em qualquer gravação.
             e.Property(v => v.PlacaMercosul).HasMaxLength(7).HasComputedColumnSql(

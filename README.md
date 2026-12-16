@@ -76,6 +76,7 @@ Para entender o código, siga uma ação do começo ao fim: o botão **Adicionar
 ## Decisões
 
 - **As regras ficam na classe `OrdemServico`.** Itens e status só mudam pelos métodos dela, então nenhuma tela consegue pular uma regra.
+- **Motor e versão seguem o modelo.** Ao escolher "2.0 TSI" em um Golf, o sistema preenche EA888. A lista é uma referência: guarda a família do motor, aceita o que for digitado e aprende com os cadastros.
 - **Um carro tem um só cadastro.** A placa antiga e a Mercosul do mesmo carro (ABC1234 e ABC1C34) contam como iguais, e quem garante é o banco.
 - **O cliente da OS vem do veículo.** Não há como abrir uma OS com o cliente de um e o carro de outro.
 - **Preço e custo são copiados para a OS.** Reajustar o catálogo não muda um orçamento nem um lucro já apurado.

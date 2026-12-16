@@ -45,24 +45,25 @@ public static class Demonstracao
         var fabio = NovoCliente("Frota Sul Transportes", "12ABC34501DE35", "(17) 3355-2000", "Olímpia", "Av. Aurora, 900", "15400000", 20);
         db.Clientes.AddRange(ana, bruno, clara, diego, entregas, fabio);
 
-        Veiculo NovoVeiculo(Cliente dono, string placa, string marca, string modelo, int ano, string cor, string motor, string combustivel)
+        Veiculo NovoVeiculo(Cliente dono, string placa, string marca, string modelo, int ano, string cor, string versao, string motor, string combustivel)
         {
-            var veiculo = new Veiculo { Cliente = dono, Placa = placa, Marca = marca, Modelo = modelo, Ano = ano, Cor = cor, Motor = motor, Combustivel = combustivel };
+            var veiculo = new Veiculo { Cliente = dono, Placa = placa, Marca = marca, Modelo = modelo, Ano = ano, Cor = cor, Versao = versao, Motor = motor,
+                CodigoMotor = CatalogoMotores.Procurar(marca, modelo, motor)?.Codigo, Combustivel = combustivel };
             db.Veiculos.Add(veiculo);
             return veiculo;
         }
 
-        var gol = NovoVeiculo(ana, "FKT2B47", "Volkswagen", "Gol", 2019, "Prata", "1.0", "Flex");
-        var uno = NovoVeiculo(bruno, "DLP4821", "Fiat", "Uno", 2012, "Vermelho", "1.4", "Flex");
-        var civic = NovoVeiculo(clara, "GHN7C19", "Honda", "Civic", 2021, "Preto", "2.0", "Flex");
-        var strada = NovoVeiculo(diego, "EZQ9D03", "Fiat", "Strada", 2023, "Branco", "1.3", "Flex");
-        var fiorino = NovoVeiculo(entregas, "FRB5E62", "Fiat", "Fiorino", 2022, "Branco", "1.4", "Flex");
-        var master = NovoVeiculo(entregas, "GAX1H88", "Renault", "Master", 2020, "Branco", "2.3", "Diesel");
-        var hilux = NovoVeiculo(fabio, "GCM3J55", "Toyota", "Hilux", 2021, "Cinza", "2.8", "Diesel");
-        var renegade = NovoVeiculo(clara, "GJW4E21", "Jeep", "Renegade", 2022, "Verde", "1.3 Turbo", "Flex");
-        var ka = NovoVeiculo(diego, "FEK7712", "Ford", "Ka", 2016, "Branco", "1.0", "Flex");
-        var onix = NovoVeiculo(bruno, "GBP6F40", "Chevrolet", "Onix", 2020, "Prata", "1.0 Turbo", "Flex");
-        NovoVeiculo(ana, "BTR3390", "Chevrolet", "Corsa", 2009, "Azul", "1.4", "Flex");
+        var gol = NovoVeiculo(ana, "FKT2B47", "Volkswagen", "Gol", 2019, "Prata", "Trendline", "1.0 MPI", "Flex");
+        var uno = NovoVeiculo(bruno, "DLP4821", "Fiat", "Uno", 2012, "Vermelho", "Way", "1.4 Fire", "Flex");
+        var civic = NovoVeiculo(clara, "GHN7C19", "Honda", "Civic", 2021, "Preto", "EXL", "2.0 16V", "Flex");
+        var strada = NovoVeiculo(diego, "EZQ9D03", "Fiat", "Strada", 2023, "Branco", "Volcano", "1.3 Firefly", "Flex");
+        var fiorino = NovoVeiculo(entregas, "FRB5E62", "Fiat", "Fiorino", 2022, "Branco", "Endurance", "1.4 Fire", "Flex");
+        var master = NovoVeiculo(entregas, "GAX1H88", "Renault", "Master", 2020, "Branco", "Furgão", "2.3 dCi", "Diesel");
+        var hilux = NovoVeiculo(fabio, "GCM3J55", "Toyota", "Hilux", 2021, "Cinza", "SRV", "2.8 Turbo Diesel", "Diesel");
+        var renegade = NovoVeiculo(clara, "GJW4E21", "Jeep", "Renegade", 2022, "Verde", "Longitude", "1.3 Turbo 270", "Flex");
+        var ka = NovoVeiculo(diego, "FEK7712", "Ford", "Ka", 2016, "Branco", "SE", "1.0 12V", "Flex");
+        var onix = NovoVeiculo(bruno, "GBP6F40", "Chevrolet", "Onix", 2020, "Prata", "LTZ", "1.0 Turbo", "Flex");
+        NovoVeiculo(ana, "BTR3390", "Chevrolet", "Corsa", 2009, "Azul", "Maxx", "1.4 8V", "Flex");
 
         Peca NovaPeca(string codigo, string nome, decimal preco, decimal custo, int minimo, int estoque)
         {

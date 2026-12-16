@@ -18,6 +18,39 @@ public class CatalogoVeiculosTests
     [InlineData("Gurgel", "BR-800", "Gurgel", "BR-800")]
     public void Usa_a_grafia_da_lista_e_aceita_o_que_esta_fora(string marca, string modelo, string marcaCerta, string modeloCerto) =>
         Assert.Equal(new MarcaModelo(marcaCerta, modeloCerto), CatalogoVeiculos.Ajustar(marca, modelo, CatalogoVeiculos.Todos));
+
+    [Fact]
+    public void Motores_e_versoes_sao_de_modelos_que_existem_na_lista()
+    {
+        Assert.Empty(CatalogoMotores.Modelos.Except(CatalogoVeiculos.Todos));
+        Assert.Empty(CatalogoVersoes.Modelos.Except(CatalogoVeiculos.Todos));
+    }
+
+    [Fact]
+    public void Motores_cabem_no_banco_e_nao_repetem_nome_no_mesmo_modelo()
+    {
+        foreach (var carro in CatalogoMotores.Modelos)
+        {
+            var motores = CatalogoMotores.De(carro.Marca, carro.Modelo);
+            Assert.True(motores.DistinctBy(m => CatalogoVeiculos.Chave(m.Nome)).Count() == motores.Count, $"{carro}: nome de motor repetido");
+            Assert.All(motores, m =>
+            {
+                Assert.InRange(m.Nome.Length, 1, 30);
+                Assert.InRange(m.Codigo.Length, 1, 20);
+                Assert.True(m.Combustivel is null || ShiftTech.Web.Models.VeiculoForm.Combustiveis.Contains(m.Combustivel));
+            });
+        }
+        Assert.All(CatalogoVersoes.Modelos, c => Assert.All(CatalogoVersoes.De(c.Marca, c.Modelo), v => Assert.InRange(v.Length, 1, 60)));
+    }
+
+    [Theory]
+    [InlineData("Volkswagen", "Golf", "2.0 TSI", "EA888")]
+    [InlineData("Volkswagen", "Polo", "1.0 tsi", "EA211")]
+    [InlineData("Fiat", "Argo", "1.0 Firefly", "Firefly")]
+    [InlineData("Fiat", "Argo", "9.9", null)]
+    [InlineData("Gurgel", "BR-800", "0.8", null)]
+    public void Motor_do_modelo_traz_a_familia(string marca, string modelo, string motor, string? codigo) =>
+        Assert.Equal(codigo, CatalogoMotores.Procurar(marca, modelo, motor)?.Codigo);
 }
 
 public class VeiculosTests(Oficina oficina) : IClassFixture<Oficina>
@@ -75,5 +108,36 @@ public class VeiculosTests(Oficina oficina) : IClassFixture<Oficina>
         var html = WebUtility.HtmlDecode(await atendente.GetStringAsync("/veiculos/novo"));
         Assert.Contains("<option value=\"BR-800\" data-marca=\"Gurgel\">", html);
         Assert.Contains("<option value=\"Corolla\" data-marca=\"Toyota\">", html);
+    }
+
+    [Fact]
+    public async Task Opcoes_seguem_o_modelo_e_o_motor_aparece_para_o_mecanico()
+    {
+        var atendente = await oficina.EntrarAsync(Perfil.Atendente);
+        var golf = WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Unescape(await atendente.GetStringAsync("/veiculos/opcoes?marca=vw&modelo=golf")));
+        Assert.Contains("EA888", golf);
+        Assert.Contains("\"GTI\"", golf);
+        Assert.DoesNotContain("Firefly", golf);
+
+        // Sem informar o código, o sistema completa pela lista.
+        (string, string)[] extra = [("Versao", "GTI"), ("Motor", "2.0 TSI"), ("Combustivel", "Gasolina")];
+        var resposta = await atendente.EnviarAsync("/veiculos/novo", "/veiculos/salvar", [.. Carro("GTI2A20", "VW", "golf"), .. extra]);
+        var mecanico = await oficina.EntrarAsync(Perfil.Mecanico);
+        var html = WebUtility.HtmlDecode(await mecanico.GetStringAsync(resposta.Headers.Location));
+        Assert.Contains("2.0 TSI (EA888)", html);
+        Assert.Contains("4 cilindros, turbo", html);
+        Assert.Contains("GTI2A20", await mecanico.GetStringAsync("/veiculos?busca=EA888"));
+        Assert.Equal(HttpStatusCode.Redirect, (await mecanico.GetAsync("/veiculos/opcoes?marca=Fiat&modelo=Uno")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Versao_e_motor_digitados_passam_a_ser_oferecidos()
+    {
+        var atendente = await oficina.EntrarAsync(Perfil.Atendente);
+        await atendente.EnviarAsync("/veiculos/novo", "/veiculos/salvar",
+            [.. Carro("GUR1A88", "Gurgel", "Supermini"), ("Versao", "SL"), ("Motor", "0.8"), ("CodigoMotor", "Enertron")]);
+        var opcoes = await atendente.GetStringAsync("/veiculos/opcoes?marca=gurgel&modelo=supermini");
+        Assert.Contains("\"SL\"", opcoes);
+        Assert.Contains("Enertron", opcoes);
     }
 }

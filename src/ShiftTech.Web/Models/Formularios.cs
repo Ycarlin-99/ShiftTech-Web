@@ -79,6 +79,9 @@ public class VeiculoForm
     [Display(Name = "Modelo"), Required(ErrorMessage = "Informe o modelo."), StringLength(80, ErrorMessage = "Use até {1} caracteres.")]
     public string Modelo { get; set; } = "";
 
+    [Display(Name = "Versão"), StringLength(60, ErrorMessage = "Use até {1} caracteres.")]
+    public string? Versao { get; set; }
+
     [Display(Name = "Ano"), Required(ErrorMessage = "Informe o ano."), AnoDeVeiculo]
     public int? Ano { get; set; }
 
@@ -87,6 +90,9 @@ public class VeiculoForm
 
     [Display(Name = "Motor"), StringLength(30, ErrorMessage = "Use até {1} caracteres.")]
     public string? Motor { get; set; }
+
+    [Display(Name = "Código do motor"), StringLength(20, ErrorMessage = "Use até {1} caracteres.")]
+    public string? CodigoMotor { get; set; }
 
     [Display(Name = "Combustível"), StringLength(20, ErrorMessage = "Use até {1} caracteres.")]
     public string? Combustivel { get; set; }
@@ -100,7 +106,9 @@ public class VeiculoForm
         Modelo = v.Modelo,
         Ano = v.Ano,
         Cor = v.Cor,
+        Versao = v.Versao,
         Motor = v.Motor,
+        CodigoMotor = v.CodigoMotor,
         Combustivel = v.Combustivel
     };
 
@@ -112,7 +120,9 @@ public class VeiculoForm
         v.Modelo = Modelo.Trim();
         v.Ano = Ano!.Value;
         v.Cor = Cor?.Trim();
+        v.Versao = Versao?.Trim();
         v.Motor = Motor?.Trim();
+        v.CodigoMotor = CodigoMotor?.Trim();
         v.Combustivel = Combustivel;
     }
 }

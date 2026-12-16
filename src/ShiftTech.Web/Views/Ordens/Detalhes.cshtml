@@ -56,7 +56,7 @@
         <placa numero="@o.Veiculo.Placa" />
         <div>
           <h2><a asp-controller="Veiculos" asp-action="Detalhes" asp-route-id="@o.VeiculoId">@o.Veiculo.Descricao</a></h2>
-          <p class="mudo">@string.Join(", ", new[] { o.Veiculo.Ano.ToString(), o.Veiculo.Cor, o.Veiculo.Motor, o.Veiculo.Combustivel }.Where(t => !string.IsNullOrEmpty(t)))</p>
+          <p class="mudo">@string.Join(", ", new[] { o.Veiculo.Versao, o.Veiculo.Ano.ToString(), o.Veiculo.Cor, o.Veiculo.MotorCompleto, o.Veiculo.Combustivel }.Where(t => !string.IsNullOrEmpty(t)))</p>
         </div>
       </div>
       <dl class="ficha">
