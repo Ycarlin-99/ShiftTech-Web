@@ -82,6 +82,7 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
             e.Property(o => o.Diagnostico).HasMaxLength(1000);
             e.Property(o => o.Observacoes).HasMaxLength(1000);
             e.Property(o => o.CodigoAcompanhamento).HasMaxLength(24);
+            e.Property(o => o.Versao).IsRowVersion();
             e.HasIndex(o => o.CodigoAcompanhamento).IsUnique();
             e.HasIndex(o => o.Status);
             e.HasIndex(o => o.EntregueEm);
@@ -103,6 +104,7 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
         {
             e.ToTable("OrdemServicoHistorico");
             e.Property(h => h.Usuario).HasMaxLength(120);
+            e.Property(h => h.Descricao).HasMaxLength(250);
         });
 
         modelo.Entity<Compra>(e =>

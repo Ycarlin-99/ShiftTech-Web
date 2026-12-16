@@ -76,6 +76,11 @@ a { color: var(--azul); text-underline-offset: 3px; }
 .validation-summary-valid { display: none; }
 .validation-summary-errors ul { margin: 0; padding: 0; list-style: none; }
 
+.conflito { display: grid; gap: 10px; scroll-margin-top: 72px; }
+.conflito dl { display: grid; gap: 6px; margin: 0; color: var(--tinta); font-weight: 400; }
+.conflito dt { font-weight: 600; font-size: .9rem; }
+.conflito dd { margin: 0; }
+
 /* Superfícies */
 .folha { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 22px; display: grid; gap: 18px; align-content: start; min-width: 0; }
 .folha > header { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
@@ -185,6 +190,8 @@ input.custo { width: 100px; min-height: 34px; padding: 4px 10px; }
 .tempo li::before { content: ""; position: absolute; left: 3px; top: 7px; width: 11px; height: 11px; border-radius: 50%; background: var(--azul); }
 .tempo li:not(:last-child)::after { content: ""; position: absolute; left: 8px; top: 22px; bottom: -3px; width: 1px; background: #a9b5c6; }
 .tempo li:last-child { padding-bottom: 0; }
+.tempo .anotacao::before { background: var(--papel); border: 2px solid #8795a9; }
+.tempo .anotacao strong { font-weight: 500; }
 .tempo small { color: var(--mudo); font-size: .88rem; }
 
 .link-cliente { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }

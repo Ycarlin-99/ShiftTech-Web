@@ -91,6 +91,8 @@ Senhas com hash, bloqueio por 15 minutos após 5 erros, login obrigatório em to
 
 Fora da demonstração, deixe `Demonstracao` como `false` e defina o primeiro administrador por variáveis de ambiente: `Admin__Email` e `Admin__Senha`.
 
+Se duas pessoas editam a mesma ordem de serviço, quem salva depois é avisado e vê os dois textos, sem que um apague o outro. Toda remoção de item fica no histórico interno, com o nome de quem removeu.
+
 Na demonstração pública, os dados são restaurados todo dia, as contas abertas a visitantes não podem ser mudadas e há limite de pedidos por minuto. A restauração se recusa a apagar um banco que não seja de demonstração.
 
 ## Origem

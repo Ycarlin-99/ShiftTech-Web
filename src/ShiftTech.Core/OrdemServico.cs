@@ -55,6 +55,9 @@ public class OrdemServico
     /// <summary>Código aleatório do link que o cliente usa para acompanhar o serviço.</summary>
     public string CodigoAcompanhamento { get; private set; } = "";
 
+    /// <summary>Versão da linha no banco: avisa quando outra pessoa salvou a OS antes.</summary>
+    public byte[] Versao { get; private set; } = [];
+
     public IReadOnlyCollection<ItemOrdem> Itens => _itens;
     public IReadOnlyCollection<HistoricoOrdem> Historico => _historico;
 
@@ -109,9 +112,7 @@ public class OrdemServico
 
     public void DefinirValorDoServico(int itemId, decimal valor)
     {
-        // Vale também para a OS concluída: o mecânico termina e o atendimento fecha o preço.
-        if (!PodeEditar && Status != StatusOrdem.Concluida)
-            ExigirEditavel();
+        ExigirPrecoAberto();
         if (valor < 0)
             throw new RegraDeNegocioException("O valor do serviço não pode ser negativo.");
         var item = _itens.FirstOrDefault(i => i.Id == itemId && i.ValorPendente)
@@ -119,13 +120,32 @@ public class OrdemServico
         item.DefinirValor(valor);
     }
 
-    public void RemoverItem(int itemId, DateTime agora)
+    /// <summary>Muda só a mão de obra. Na OS já concluída, a mudança fica no histórico.</summary>
+    public void DefinirMaoDeObra(decimal valor, string usuario, DateTime agora)
+    {
+        ExigirPrecoAberto();
+        if (valor < 0)
+            throw new RegraDeNegocioException("A mão de obra não pode ser negativa.");
+        if (valor == MaoDeObra)
+            return;
+        MaoDeObra = valor;
+        if (Status == StatusOrdem.Concluida)
+            _historico.Add(new HistoricoOrdem(Status, Status, usuario, agora, "Mudou a mão de obra", valor));
+    }
+
+    /// <summary>Quem não vê valores não tira da conta um serviço que já tem preço.</summary>
+    public void RemoverItem(int itemId, bool veValores, string usuario, DateTime agora)
     {
         ExigirEditavel();
         var item = _itens.FirstOrDefault(i => i.Id == itemId)
             ?? throw new RegraDeNegocioException("Este item não está mais na ordem de serviço.");
+        if (!veValores && !item.PodeRemoverSemVerValores)
+            throw new RegraDeNegocioException("Este serviço já tem preço. Peça ao atendimento para remover.");
         DevolverAoEstoque(item, "Retirada da ordem de serviço", agora);
         _itens.Remove(item);
+        var quantidade = item.Quantidade > 1 ? $"{item.Quantidade} x " : "";
+        _historico.Add(new HistoricoOrdem(Status, Status, usuario, agora,
+            $"Removeu {quantidade}{item.Descricao}", item.ValorPendente ? null : item.Subtotal));
     }
 
     public void AlterarStatus(StatusOrdem novo, string usuario, DateTime agora)
@@ -170,6 +190,13 @@ public class OrdemServico
             throw new RegraDeNegocioException($"A OS está {Status.Nome().ToLower()} e não pode ser alterada.");
     }
 
+    /// <summary>O preço fecha só na entrega: o mecânico conclui e o atendimento acerta os valores.</summary>
+    private void ExigirPrecoAberto()
+    {
+        if (Status != StatusOrdem.Concluida)
+            ExigirEditavel();
+    }
+
     private static void ExigirPrevisaoValida(DateOnly? previsao, DateTime agora)
     {
         if (previsao < DateOnly.FromDateTime(agora))
@@ -206,6 +233,9 @@ public class ItemOrdem
 
     public decimal Subtotal => Quantidade * ValorUnitario;
 
+    /// <summary>Peças voltam ao estoque e deixam rastro lá. Serviço com preço já é parte da conta.</summary>
+    public bool PodeRemoverSemVerValores => Tipo == TipoItem.Peca || ValorPendente;
+
     internal static ItemOrdem DePeca(Peca peca, int quantidade) => new()
     {
         Tipo = TipoItem.Peca,
@@ -239,8 +269,10 @@ public class HistoricoOrdem
 {
     private HistoricoOrdem() { }
 
-    internal HistoricoOrdem(StatusOrdem? anterior, StatusOrdem novo, string usuario, DateTime data)
+    internal HistoricoOrdem(StatusOrdem? anterior, StatusOrdem novo, string usuario, DateTime data, string? descricao = null, decimal? valor = null)
     {
+        Descricao = descricao;
+        Valor = valor;
         StatusAnterior = anterior;
         StatusNovo = novo;
         Usuario = usuario;
@@ -251,6 +283,10 @@ public class HistoricoOrdem
     public int OrdemServicoId { get; private set; }
     public StatusOrdem? StatusAnterior { get; private set; }
     public StatusOrdem StatusNovo { get; private set; }
+
+    /// <summary>Preenchida quando a etapa não mudou, como na remoção de um item. É interna: o cliente não vê.</summary>
+    public string? Descricao { get; private set; }
+    public decimal? Valor { get; private set; }
     public string Usuario { get; private set; } = "";
     public DateTime Data { get; private set; }
 }

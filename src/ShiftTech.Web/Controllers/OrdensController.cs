@@ -72,6 +72,7 @@ public class OrdensController(OficinaDb db, Relogio relogio) : OficinaController
             return NotFound();
         return await TelaAsync(ordem, new DetalhesOrdemForm
         {
+            Versao = ordem.Versao,
             Diagnostico = ordem.Diagnostico,
             Observacoes = ordem.Observacoes,
             MaoDeObra = ordem.MaoDeObra,
@@ -88,6 +89,8 @@ public class OrdensController(OficinaDb db, Relogio relogio) : OficinaController
             return NotFound();
         if (!ModelState.IsValid)
             return await TelaAsync(ordem, form);
+        if (form.Versao is null || !form.Versao.SequenceEqual(ordem.Versao))
+            return await ConflitoAsync(ordem, form);
 
         try
         {
@@ -100,6 +103,11 @@ public class OrdensController(OficinaDb db, Relogio relogio) : OficinaController
         {
             ModelState.AddModelError("", erro.Message);
             return await TelaAsync(ordem, form);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            return await ConflitoAsync((await CarregarAsync(id))!, form);
         }
         Avisar("Alterações salvas.");
         return RedirectToAction(nameof(Detalhes), new { id });
@@ -134,8 +142,15 @@ public class OrdensController(OficinaDb db, Relogio relogio) : OficinaController
     [HttpPost]
     public Task<IActionResult> RemoverItem(int id, int itemId) => AlterarAsync(id, ordem =>
     {
-        ordem.RemoverItem(itemId, relogio.Agora);
+        ordem.RemoverItem(itemId, User.Pode(Permissao.VerValores), User.NomeDoUsuario(), relogio.Agora);
         return Task.FromResult("Item removido.");
+    });
+
+    [HttpPost, Authorize(Policy = Politicas.Valores)]
+    public Task<IActionResult> DefinirMaoDeObra(int id, decimal? valor) => AlterarAsync(id, ordem =>
+    {
+        ordem.DefinirMaoDeObra(valor ?? throw new RegraDeNegocioException("Informe a mão de obra, como 150,00."), User.NomeDoUsuario(), relogio.Agora);
+        return Task.FromResult("Mão de obra salva.");
     });
 
     [HttpPost]
@@ -187,10 +202,21 @@ public class OrdensController(OficinaDb db, Relogio relogio) : OficinaController
     private async Task<bool> ResponsavelValidoAsync(int? responsavelId, int? atual = null) =>
         responsavelId is null || (await db.MecanicosAsync(atual)).Any(u => u.Id == responsavelId);
 
-    private async Task<IActionResult> TelaAsync(OrdemServico ordem, DetalhesOrdemForm form)
+    /// <summary>
+    /// Outra pessoa salvou primeiro. Nada é gravado: a página mostra o que ela salvou e mantém
+    /// o que este usuário digitou. Salvar de novo, já sabendo disso, vale.
+    /// </summary>
+    private Task<IActionResult> ConflitoAsync(OrdemServico ordem, DetalhesOrdemForm form)
+    {
+        form.Versao = ordem.Versao;
+        ModelState.Remove($"{nameof(OrdemTela.Form)}.{nameof(form.Versao)}");
+        return TelaAsync(ordem, form, conflito: true);
+    }
+
+    private async Task<IActionResult> TelaAsync(OrdemServico ordem, DetalhesOrdemForm form, bool conflito = false)
     {
         var pecas = ordem.PodeEditar ? await db.Pecas.AsNoTracking().OrderBy(p => p.Nome).ToListAsync() : [];
-        return View("Detalhes", new OrdemTela(ordem, form, pecas, await db.MecanicosAsync(ordem.ResponsavelId), ordem.EstaAtrasada(relogio.Agora)));
+        return View("Detalhes", new OrdemTela(ordem, form, pecas, await db.MecanicosAsync(ordem.ResponsavelId), ordem.EstaAtrasada(relogio.Agora), conflito));
     }
 
     private async Task<IActionResult> AberturaAsync(AbrirOrdemForm form)

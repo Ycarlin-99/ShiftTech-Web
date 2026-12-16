@@ -156,6 +156,9 @@ public class AbrirOrdemForm
 
 public class DetalhesOrdemForm
 {
+    /// <summary>Versão da OS quando a página foi aberta.</summary>
+    public byte[]? Versao { get; set; }
+
     [Display(Name = "Diagnóstico"), StringLength(1000, ErrorMessage = "Use até {1} caracteres.")]
     public string? Diagnostico { get; set; }
 

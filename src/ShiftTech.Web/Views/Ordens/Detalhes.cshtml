@@ -44,6 +44,11 @@
   </div>
 </header>
 
+@if (Model.Conflito)
+{
+  <p class="aviso atencao" role="alert">Suas alterações não foram salvas, porque outra pessoa mudou esta OS antes. <a href="#conflito">Ver o que mudou</a></p>
+}
+
 <div class="duas">
   <div class="pilha">
     <section class="folha">
@@ -104,10 +109,13 @@
               @if (o.PodeEditar)
               {
                 <td class="direita">
-                  <form asp-action="RemoverItem" asp-route-id="@o.Id" method="post">
-                    <input type="hidden" name="itemId" value="@i.Id">
-                    <button class="botao perigo pequeno" aria-label="Remover @i.Descricao">Remover</button>
-                  </form>
+                  @if (valores || i.PodeRemoverSemVerValores)
+                  {
+                    <form asp-action="RemoverItem" asp-route-id="@o.Id" method="post" data-confirma="Remover este item? A remoção fica no histórico.">
+                      <input type="hidden" name="itemId" value="@i.Id">
+                      <button class="botao perigo pequeno" aria-label="Remover @i.Descricao">Remover</button>
+                    </form>
+                  }
                 </td>
               }
             </tr>
@@ -147,14 +155,44 @@
           <button class="botao leve">Adicionar serviço</button>
         </form>
       }
+      else if (valores && o.Status == StatusOrdem.Concluida)
+      {
+        <form class="adicionar sem-valor" asp-action="DefinirMaoDeObra" asp-route-id="@o.Id" method="post">
+          <div class="campo"><label for="maoDeObra">Mão de obra (R$)</label><input id="maoDeObra" name="valor" inputmode="decimal" value="@o.MaoDeObra.ToString("N2")" required><span class="dica">Pode ser ajustada até a entrega do veículo.</span></div>
+          <button class="botao leve">Salvar mão de obra</button>
+        </form>
+      }
     </section>
 
     <section class="folha">
       <h2>Diagnóstico e prazo</h2>
+      @if (Model.Conflito)
+      {
+        <div class="aviso atencao conflito" id="conflito">
+          <p>Outra pessoa salvou esta OS enquanto você editava, então nada seu foi gravado ainda.</p>
+          <dl>
+            <div><dt>Diagnóstico salvo</dt><dd class="quebra">@(o.Diagnostico ?? "Vazio")</dd></div>
+            <div><dt>Observações salvas</dt><dd class="quebra">@(o.Observacoes ?? "Vazio")</dd></div>
+            <div><dt>Previsão</dt><dd>@(o.Previsao?.ToString("dd/MM/yyyy") ?? "Sem data")</dd></div>
+            <div><dt>Mecânico</dt><dd>@(o.Responsavel?.Nome ?? "A definir")</dd></div>
+            @if (valores)
+            {
+              <div><dt>Mão de obra</dt><dd>@o.MaoDeObra.ToString("C")</dd></div>
+            }
+          </dl>
+          <p>@(o.PodeEditar ? "O que você digitou está abaixo. Junte os dois textos e salve de novo." : $"A OS já está {o.Status.Nome().ToLower()}. Copie abaixo o que você digitou, se precisar.")</p>
+          @if (!o.PodeEditar)
+          {
+            <p class="quebra">@Model.Form.Diagnostico</p>
+            <p class="quebra">@Model.Form.Observacoes</p>
+          }
+        </div>
+      }
       @if (o.PodeEditar)
       {
         <form class="formulario" asp-action="Detalhes" asp-route-id="@o.Id" method="post">
           <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+          <input type="hidden" asp-for="Form.Versao" value="@Convert.ToBase64String(Model.Form.Versao ?? [])">
           <div class="campo"><label asp-for="Form.Diagnostico"></label><textarea asp-for="Form.Diagnostico"></textarea><span asp-validation-for="Form.Diagnostico"></span></div>
           <div class="campo"><label asp-for="Form.Observacoes"></label><textarea asp-for="Form.Observacoes"></textarea><span class="dica">O cliente não vê estas observações.</span><span asp-validation-for="Form.Observacoes"></span></div>
           <div class="linha">
@@ -209,7 +247,7 @@
       <ol class="tempo">
         @foreach (var h in o.Historico.OrderByDescending(h => h.Id))
         {
-          <li><strong>@h.StatusNovo.Nome()</strong><small>@h.Data.ToString("dd/MM/yyyy HH:mm"), por @h.Usuario</small></li>
+          <li class="@(h.Descricao is null ? null : "anotacao")"><strong>@(h.Descricao ?? h.StatusNovo.Nome())@(valores && h.Valor is { } v ? $" ({v:C})" : "")</strong><small>@h.Data.ToString("dd/MM/yyyy HH:mm"), por @h.Usuario</small></li>
         }
       </ol>
     </section>

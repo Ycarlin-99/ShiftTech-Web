@@ -64,11 +64,18 @@ internal static partial class Navegacao
         var html = await cliente.GetStringAsync(pagina);
         var dados = campos.ToDictionary(c => c.Nome, c => c.Valor);
         dados["__RequestVerificationToken"] = Token().Match(html).Groups[1].Value;
+        if (html.VersaoDaOrdem() is { Length: > 0 } versao)
+            dados.TryAdd("Form.Versao", versao);
         return await cliente.PostAsync(destino, new FormUrlEncodedContent(dados));
     }
 
+    public static string VersaoDaOrdem(this string html) => WebUtility.HtmlDecode(Versao().Match(html).Groups[1].Value);
+
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
     private static partial Regex Token();
+
+    [GeneratedRegex("<input[^>]*value=\"([^\"]+)\"[^>]*name=\"Form.Versao\"")]
+    private static partial Regex Versao();
 }
 
 public class AplicacaoTests(Oficina oficina) : IClassFixture<Oficina>

@@ -28,7 +28,7 @@ public record EscolherVeiculoTela(string? Busca, IReadOnlyList<LinhaVeiculo> Vei
 
 public record AbrirOrdemTela(Veiculo Veiculo, AbrirOrdemForm Form, IReadOnlyList<Usuario> Mecanicos);
 
-public record OrdemTela(OrdemServico Ordem, DetalhesOrdemForm Form, IReadOnlyList<Peca> Pecas, IReadOnlyList<Usuario> Mecanicos, bool Atrasada);
+public record OrdemTela(OrdemServico Ordem, DetalhesOrdemForm Form, IReadOnlyList<Peca> Pecas, IReadOnlyList<Usuario> Mecanicos, bool Atrasada, bool Conflito);
 
 public record PecaTela(Peca Peca, PecaForm Form, IReadOnlyList<MovimentoEstoque> Movimentos, int ACaminho);
 

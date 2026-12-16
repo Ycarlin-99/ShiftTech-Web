@@ -93,7 +93,7 @@ public class OrdemServicoTests
         var peca = NovaPeca(estoque: 10);
         var ordem = NovaOrdem();
         ordem.AdicionarPeca(peca, 4, Agora);
-        ordem.RemoverItem(ordem.Itens.Single().Id, Agora);
+        ordem.RemoverItem(ordem.Itens.Single().Id, true, "Carla", Agora);
         Assert.Equal(10, peca.Estoque);
 
         ordem.AdicionarPeca(peca, 2, Agora);
@@ -157,4 +157,25 @@ public class OrdemServicoTests
     [Fact]
     public void Previsao_nao_pode_estar_no_passado() =>
         Assert.Throws<RegraDeNegocioException>(() => NovaOrdem(Hoje.AddDays(-1)));
+
+    [Fact]
+    public void Quem_nao_ve_valores_remove_so_peca_e_servico_sem_preco()
+    {
+        var peca = NovaPeca(estoque: 5);
+        var comPeca = NovaOrdem();
+        comPeca.AdicionarPeca(peca, 2, Agora);
+        comPeca.RemoverItem(comPeca.Itens.Single().Id, false, "Rafael", Agora);
+        Assert.Equal(5, peca.Estoque);
+        Assert.Equal("Removeu 2 x Pastilha de freio", comPeca.Historico.Last().Descricao);
+
+        var semPreco = NovaOrdem();
+        semPreco.AdicionarServico("Polimento", null);
+        semPreco.RemoverItem(semPreco.Itens.Single().Id, false, "Rafael", Agora);
+        Assert.Null(semPreco.Historico.Last().Valor);
+
+        var comPreco = NovaOrdem();
+        comPreco.AdicionarServico("Alinhamento", 60);
+        Assert.Throws<RegraDeNegocioException>(() => comPreco.RemoverItem(comPreco.Itens.Single().Id, false, "Rafael", Agora));
+        Assert.Single(comPreco.Itens);
+    }
 }

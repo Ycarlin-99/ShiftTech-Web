@@ -20,7 +20,7 @@ public class PublicoController(OficinaDb db) : Controller
         Response.Headers["X-Robots-Tag"] = "noindex";
         return View(new AcompanharTela(
             ordem.Id, ordem.Veiculo.Descricao, ordem.Veiculo.Placa[..3] + "····", ordem.Status, ordem.Previsao,
-            ordem.Historico.OrderBy(h => h.Id).Select(h => (h.StatusNovo, h.Data)).ToList()));
+            ordem.Historico.Where(h => h.Descricao is null).OrderBy(h => h.Id).Select(h => (h.StatusNovo, h.Data)).ToList()));
     }
 
     [Route("/erro/{codigo:int}"), IgnoreAntiforgeryToken, ResponseCache(NoStore = true)]
