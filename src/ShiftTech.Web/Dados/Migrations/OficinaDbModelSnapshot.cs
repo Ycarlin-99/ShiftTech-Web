@@ -536,11 +536,18 @@ namespace ShiftTech.Web.Dados.Migrations
                         .HasMaxLength(7)
                         .HasColumnType("nvarchar(7)");
 
+                    b.Property<string>("PlacaMercosul")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)")
+                        .HasComputedColumnSql("CONVERT(nvarchar(7), LEFT([Placa], 4) + TRANSLATE(SUBSTRING([Placa], 5, 1), '0123456789', 'ABCDEFGHIJ') + SUBSTRING([Placa], 6, 2))", true);
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClienteId");
 
-                    b.HasIndex("Placa")
+                    b.HasIndex("PlacaMercosul")
                         .IsUnique();
 
                     b.ToTable("Veiculo", (string)null);

@@ -12,6 +12,13 @@ public static partial class Placa
 
     public static bool EhMercosul(string placa) => placa.Length == 7 && char.IsAsciiLetter(placa[4]);
 
+    /// <summary>
+    /// A mesma placa no padrão Mercosul, em que o quinto caractere troca o número por letra (0 é A, 9 é J).
+    /// Um carro que trocou ABC1234 por ABC1C34 continua sendo o mesmo carro.
+    /// </summary>
+    public static string ParaMercosul(string placa) =>
+        placa.Length == 7 && char.IsAsciiDigit(placa[4]) ? $"{placa[..4]}{(char)('A' + placa[4] - '0')}{placa[5..]}" : placa;
+
     public static string Formatar(string placa) =>
         placa.Length == 7 && !EhMercosul(placa) ? $"{placa[..3]}-{placa[3..]}" : placa;
 

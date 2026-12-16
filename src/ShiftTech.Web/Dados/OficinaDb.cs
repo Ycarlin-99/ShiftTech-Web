@@ -49,7 +49,10 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
             e.Property(v => v.Cor).HasMaxLength(30);
             e.Property(v => v.Motor).HasMaxLength(30);
             e.Property(v => v.Combustivel).HasMaxLength(20);
-            e.HasIndex(v => v.Placa).IsUnique();
+            // Mesma conta de Placa.ParaMercosul, feita no banco para valer em qualquer gravação.
+            e.Property(v => v.PlacaMercosul).HasMaxLength(7).HasComputedColumnSql(
+                "CONVERT(nvarchar(7), LEFT([Placa], 4) + TRANSLATE(SUBSTRING([Placa], 5, 1), '0123456789', 'ABCDEFGHIJ') + SUBSTRING([Placa], 6, 2))", stored: true);
+            e.HasIndex(v => v.PlacaMercosul).IsUnique();
             e.HasOne(v => v.Cliente).WithMany(c => c.Veiculos).OnDelete(DeleteBehavior.Restrict);
         });
 

@@ -24,8 +24,9 @@ public static class Consultas
             return veiculos;
         var texto = busca.Trim();
         var placa = Placa.Normalizar(texto);
+        var mercosul = Placa.ParaMercosul(placa);
         return veiculos.Where(v =>
-            (placa != "" && v.Placa.Contains(placa)) || (v.Marca + " " + v.Modelo).Contains(texto) || v.Cliente.Nome.Contains(texto));
+            (placa != "" && (v.Placa.Contains(placa) || v.PlacaMercosul == mercosul)) || (v.Marca + " " + v.Modelo).Contains(texto) || v.Cliente.Nome.Contains(texto));
     }
 
     /// <summary>Pedidos da equipe e peças que, somando o que está a caminho, não passam do mínimo.</summary>

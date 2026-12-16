@@ -39,6 +39,11 @@ public class VeiculosController(OficinaDb db, Relogio relogio) : OficinaControll
             ModelState.AddModelError(nameof(form.ClienteId), "Escolha o proprietário.");
         if (!ModelState.IsValid)
             return await FormularioAsync(form);
+        if (await RepetidoAsync(form) is { } repetido)
+            return await FormularioAsync(form, repetido);
+
+        // "vw" e "gol" viram "Volkswagen" e "Gol", para o mesmo modelo não aparecer com dois nomes.
+        (form.Marca, form.Modelo) = CatalogoVeiculos.Ajustar(form.Marca, form.Modelo, await OpcoesAsync());
 
         var veiculo = form.Id == 0 ? new Veiculo() : await db.Veiculos.FindAsync(form.Id);
         if (veiculo is null)
@@ -53,8 +58,9 @@ public class VeiculosController(OficinaDb db, Relogio relogio) : OficinaControll
         }
         catch (DbUpdateException erro) when (erro.EhDuplicado())
         {
-            ModelState.AddModelError(nameof(form.Placa), "Já existe um veículo com esta placa.");
-            return await FormularioAsync(form);
+            // Outra pessoa cadastrou o mesmo carro neste instante: quem impede é o índice único do banco.
+            db.ChangeTracker.Clear();
+            return await FormularioAsync(form, await RepetidoAsync(form));
         }
 
         Avisar(form.Id == 0 ? $"{veiculo.Descricao}: veículo cadastrado." : "Veículo atualizado.");
@@ -81,8 +87,21 @@ public class VeiculosController(OficinaDb db, Relogio relogio) : OficinaControll
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task<IActionResult> FormularioAsync(VeiculoForm form)
+    private Task<Veiculo?> RepetidoAsync(VeiculoForm form)
     {
+        var placa = Placa.ParaMercosul(Placa.Normalizar(form.Placa));
+        return db.Veiculos.AsNoTracking().Include(v => v.Cliente).SingleOrDefaultAsync(v => v.PlacaMercosul == placa && v.Id != form.Id);
+    }
+
+    private async Task<IReadOnlyList<MarcaModelo>> OpcoesAsync() =>
+        CatalogoVeiculos.Com(await db.Veiculos.Select(v => new MarcaModelo(v.Marca, v.Modelo)).Distinct().ToListAsync());
+
+    private async Task<IActionResult> FormularioAsync(VeiculoForm form, Veiculo? repetido = null)
+    {
+        if (repetido is not null)
+            ModelState.AddModelError(nameof(form.Placa), "Este carro já está cadastrado.");
+        ViewBag.Repetido = repetido;
+        ViewBag.Opcoes = await OpcoesAsync();
         ViewBag.Clientes = await db.Clientes.AsNoTracking().OrderBy(c => c.Nome).ToListAsync();
         return View("Formulario", form);
     }

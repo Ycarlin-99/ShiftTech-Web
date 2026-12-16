@@ -1,5 +1,7 @@
 @model VeiculoForm
 @{
+  var repetido = (Veiculo?)ViewBag.Repetido;
+  var opcoes = (IReadOnlyList<MarcaModelo>)ViewBag.Opcoes;
   ViewData["Title"] = Model.Id == 0 ? "Cadastrar veículo" : "Editar veículo";
 }
 <header class="topo">
@@ -8,6 +10,11 @@
 <section class="folha">
   <form class="formulario" asp-action="Salvar" asp-route-id="" method="post">
     <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+    @if (repetido is not null)
+    {
+      <p class="aviso atencao" role="alert">Este carro já está cadastrado: @repetido.Descricao, placa @Placa.Formatar(repetido.Placa), de @repetido.Cliente.Nome.
+        <a asp-action="Detalhes" asp-route-id="@repetido.Id">Abrir o cadastro</a>. Se ele trocou de dono ou de placa, <a asp-action="Editar" asp-route-id="@repetido.Id">edite o que já existe</a>.</p>
+    }
     <input type="hidden" asp-for="Id">
     <div class="linha">
       <div class="campo"><label asp-for="Placa"></label><input asp-for="Placa" maxlength="8" autocomplete="off"><span asp-validation-for="Placa"></span></div>
@@ -16,8 +23,8 @@
         <span asp-validation-for="ClienteId"></span></div>
     </div>
     <div class="linha">
-      <div class="campo"><label asp-for="Marca"></label><input asp-for="Marca" autocomplete="off"><span asp-validation-for="Marca"></span></div>
-      <div class="campo"><label asp-for="Modelo"></label><input asp-for="Modelo" autocomplete="off"><span asp-validation-for="Modelo"></span></div>
+      <div class="campo"><label asp-for="Marca"></label><input asp-for="Marca" list="marcas" autocomplete="off"><span asp-validation-for="Marca"></span></div>
+      <div class="campo"><label asp-for="Modelo"></label><input asp-for="Modelo" list="modelos" autocomplete="off"><span class="dica">Escolha na lista ou digite, se não estiver nela.</span><span asp-validation-for="Modelo"></span></div>
       <div class="campo"><label asp-for="Ano"></label><input asp-for="Ano" type="number"><span asp-validation-for="Ano"></span></div>
     </div>
     <div class="linha">
@@ -26,6 +33,18 @@
       <div class="campo"><label asp-for="Combustivel"></label>
         <select asp-for="Combustivel" asp-items="@(new SelectList(VeiculoForm.Combustiveis))"><option value="">Não informado</option></select></div>
     </div>
+    <datalist id="marcas">
+      @foreach (var marca in opcoes.Select(o => o.Marca).Distinct())
+      {
+        <option value="@marca"></option>
+      }
+    </datalist>
+    <datalist id="modelos">
+      @foreach (var opcao in opcoes)
+      {
+        <option value="@opcao.Modelo" data-marca="@opcao.Marca">@opcao.Marca</option>
+      }
+    </datalist>
     <div><button class="botao">Salvar veículo</button></div>
   </form>
 </section>

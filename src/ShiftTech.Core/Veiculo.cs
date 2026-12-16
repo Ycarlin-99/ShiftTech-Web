@@ -6,6 +6,9 @@ public class Veiculo
     public int ClienteId { get; set; }
     public Cliente Cliente { get; set; } = null!;
     public string Placa { get; set; } = "";
+
+    /// <summary>A placa no padrão Mercosul, calculada pelo banco. É ela que não pode se repetir.</summary>
+    public string PlacaMercosul { get; private set; } = "";
     public string Marca { get; set; } = "";
     public string Modelo { get; set; } = "";
     public int Ano { get; set; }

@@ -40,3 +40,17 @@ if (permissoes) {
   });
   mostrar();
 }
+
+// No cadastro de veículo, a lista de modelos acompanha a marca escolhida.
+const modelos = document.querySelector("#modelos");
+if (modelos) {
+  const todos = [...modelos.options];
+  const marca = document.querySelector("[list=marcas]");
+  const filtrar = () => {
+    const digitada = marca.value.trim().toLowerCase();
+    const daMarca = todos.filter((o) => o.dataset.marca.toLowerCase() === digitada);
+    modelos.replaceChildren(...(daMarca.length ? daMarca : todos));
+  };
+  marca.addEventListener("input", filtrar);
+  filtrar();
+}

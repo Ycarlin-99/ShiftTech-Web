@@ -21,8 +21,9 @@ public class OrdensController(OficinaDb db, Relogio relogio) : OficinaController
         {
             var texto = busca.Trim();
             var placa = Placa.Normalizar(texto);
+            var mercosul = Placa.ParaMercosul(placa);
             _ = int.TryParse(texto.TrimStart('#'), out var numero);
-            consulta = consulta.Where(o => o.Id == numero || (placa != "" && o.Veiculo.Placa.Contains(placa))
+            consulta = consulta.Where(o => o.Id == numero || (placa != "" && (o.Veiculo.Placa.Contains(placa) || o.Veiculo.PlacaMercosul == mercosul))
                 || o.Cliente.Nome.Contains(texto) || (o.Veiculo.Marca + " " + o.Veiculo.Modelo).Contains(texto));
         }
 
