@@ -276,6 +276,78 @@ namespace ShiftTech.Web.Dados.Migrations
                     b.ToTable("OrdemServicoItem", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftTech.Core.ModeloCarro", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(141)
+                        .HasColumnType("nvarchar(141)");
+
+                    b.Property<string>("Marca")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Chave")
+                        .IsUnique();
+
+                    b.ToTable("ModeloCarro", (string)null);
+                });
+
+            modelBuilder.Entity("ShiftTech.Core.MotorCarro", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Codigo")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Combustivel")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("ModeloCarroId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Tipo")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ModeloCarroId", "Chave")
+                        .IsUnique();
+
+                    b.ToTable("MotorCarro", (string)null);
+                });
+
             modelBuilder.Entity("ShiftTech.Core.MovimentoEstoque", b =>
                 {
                     b.Property<int>("Id")
@@ -561,6 +633,35 @@ namespace ShiftTech.Web.Dados.Migrations
                     b.ToTable("Veiculo", (string)null);
                 });
 
+            modelBuilder.Entity("ShiftTech.Core.VersaoCarro", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("ModeloCarroId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ModeloCarroId", "Chave")
+                        .IsUnique();
+
+                    b.ToTable("VersaoCarro", (string)null);
+                });
+
             modelBuilder.Entity("ShiftTech.Core.Compra", b =>
                 {
                     b.HasOne("ShiftTech.Core.Peca", "Peca")
@@ -595,6 +696,15 @@ namespace ShiftTech.Web.Dados.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Peca");
+                });
+
+            modelBuilder.Entity("ShiftTech.Core.MotorCarro", b =>
+                {
+                    b.HasOne("ShiftTech.Core.ModeloCarro", null)
+                        .WithMany("Motores")
+                        .HasForeignKey("ModeloCarroId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ShiftTech.Core.MovimentoEstoque", b =>
@@ -650,9 +760,25 @@ namespace ShiftTech.Web.Dados.Migrations
                     b.Navigation("Cliente");
                 });
 
+            modelBuilder.Entity("ShiftTech.Core.VersaoCarro", b =>
+                {
+                    b.HasOne("ShiftTech.Core.ModeloCarro", null)
+                        .WithMany("Versoes")
+                        .HasForeignKey("ModeloCarroId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ShiftTech.Core.Cliente", b =>
                 {
                     b.Navigation("Veiculos");
+                });
+
+            modelBuilder.Entity("ShiftTech.Core.ModeloCarro", b =>
+                {
+                    b.Navigation("Motores");
+
+                    b.Navigation("Versoes");
                 });
 
             modelBuilder.Entity("ShiftTech.Core.OrdemServico", b =>

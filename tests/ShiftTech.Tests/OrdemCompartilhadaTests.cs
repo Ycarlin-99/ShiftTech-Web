@@ -11,7 +11,7 @@ public class OrdemCompartilhadaTests(Oficina oficina) : IClassFixture<Oficina>
 
     private async Task<int> NovaOrdemAsync(HttpClient atendente)
     {
-        var resposta = await atendente.EnviarAsync("/ordens/nova?veiculoId=1", "/ordens/nova", ("Form.VeiculoId", "1"), ("Form.Problema", "Revisão"));
+        var resposta = await atendente.EnviarConfirmandoAsync("/ordens/nova?veiculoId=1", "/ordens/nova", ("Form.VeiculoId", "1"), ("Form.Problema", "Revisão"));
         return int.Parse(resposta.Headers.Location!.ToString().Split('/').Last());
     }
 

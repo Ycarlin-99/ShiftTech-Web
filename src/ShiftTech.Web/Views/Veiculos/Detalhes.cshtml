@@ -1,7 +1,6 @@
 @model VeiculoTela
 @{
   var v = Model.Veiculo;
-  var motor = CatalogoMotores.Procurar(v.Marca, v.Modelo, v.Motor);
   ViewData["Title"] = v.Descricao;
 }
 <header class="topo">
@@ -32,9 +31,9 @@
     <div><dt>Ano</dt><dd>@v.Ano</dd></div>
     <div><dt>Cor</dt><dd>@(v.Cor ?? "Não informada")</dd></div>
     <div><dt>Motor</dt><dd>@(v.MotorCompleto ?? "Não informado")</dd></div>
-    @if (motor is not null && motor.Codigo == v.CodigoMotor)
+    @if (Model.TipoDoMotor is not null)
     {
-      <div><dt>Tipo do motor</dt><dd>@motor.Tipo</dd></div>
+      <div><dt>Tipo do motor</dt><dd>@Model.TipoDoMotor</dd></div>
     }
     <div><dt>Combustível</dt><dd>@(v.Combustivel ?? "Não informado")</dd></div>
   </dl>

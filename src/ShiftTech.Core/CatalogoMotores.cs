@@ -2,11 +2,11 @@ namespace ShiftTech.Core;
 
 /// <param name="Codigo">Família do motor. O final do código varia por ano, então o exato é o gravado no bloco.</param>
 /// <param name="Combustivel">Nulo quando o mesmo motor saiu com mais de um combustível.</param>
-public record Motor(string Nome, string Codigo, string Tipo, string? Combustivel);
+public record Motor(string Nome, string? Codigo, string Tipo, string? Combustivel);
 
 /// <summary>
-/// Motores que saíram em cada modelo no Brasil. É uma referência para agilizar o cadastro:
-/// não cobre todos os carros, e o que falta pode ser digitado.
+/// Motores com que a lista começa, por modelo vendido no Brasil. Depois ela vive no banco,
+/// onde o administrador corrige e completa.
 /// </summary>
 public static class CatalogoMotores
 {
@@ -27,7 +27,7 @@ public static class CatalogoMotores
         var mapa = new Dictionary<(string, string), List<Motor>>();
 
         // carros: "Marca: Modelo, Modelo; Outra marca: Modelo"
-        void M(string nome, string codigo, string tipo, string? combustivel, string carros)
+        void M(string nome, string? codigo, string tipo, string? combustivel, string carros)
         {
             var motor = new Motor(nome, codigo, tipo, combustivel);
             foreach (var grupo in carros.Split(';'))
@@ -191,6 +191,106 @@ public static class CatalogoMotores
         M("2.0 Turbo (B48)", "B48", L4T, null, "BMW: 320i, X1, X3");
         M("1.6 Turbo", "M270", L4T, null, "Mercedes-Benz: A 200, CLA 200, GLA 200");
         M("1.3 Turbo", "M282", L4T, null, "Mercedes-Benz: A 200, GLA 200, GLB 200");
+
+        // Modelos menos comuns. Sem certeza do código, fica só a cilindrada.
+        const string Elet = "Motor elétrico", Eletrico = "Elétrico", L4H = L4 + ", com motor elétrico", L4TH = L4T + ", com motor elétrico";
+        const string L5 = "5 cilindros, aspirado", L6 = "6 cilindros em linha, aspirado", L6T = "6 cilindros em linha, turbo";
+        M("Elétrico", null, Elet, Eletrico, "BYD: Dolphin, Dolphin Mini, Seal, Yuan Plus; Nissan: Leaf; GWM: Ora 03; Volvo: C40, EX30, XC40; Renault: Kwid");
+        M("1.5 Híbrido", null, L4H, Hibrido, "BYD: King, Song Plus, Song Pro; Toyota: Yaris Cross");
+        M("1.5 Turbo Híbrido", null, L4TH, Hibrido, "GWM: Haval H6");
+        M("2.0 Turbo Híbrido", null, L4TH, Hibrido, "GWM: Tank 300");
+        M("1.6 Híbrido", null, L4H, Hibrido, "Kia: Niro");
+        M("2.0 Híbrido", null, L4H, Hibrido, "Honda: Civic, CR-V, Accord");
+        M("1.5 Turbo", "E4T15", L4T, Flex, "Caoa Chery: Arrizo 5, Arrizo 6, Tiggo 5X, Tiggo 7");
+        M("1.6 Turbo", "F4J16", L4T, Gasolina, "Caoa Chery: Tiggo 7, Tiggo 8");
+        M("1.0 Turbo", null, L3T, Flex, "Caoa Chery: Tiggo 3X");
+        M("1.0 12V", null, L3, null, "Caoa Chery: QQ");
+        M("1.5 16V", null, L4, Flex, "Caoa Chery: Celer, Tiggo 2, Arrizo 5; JAC: J5, T5, T40");
+        M("1.4 16V", null, L4, null, "JAC: J2, J3");
+        M("1.6 16V", null, L4, null, "JAC: T40; Peugeot: 306; Fiat: Brava, Tipo");
+        M("2.0 16V", null, L4, null, "JAC: J6, T6; Honda: ZR-V; Hyundai: ix35; Kia: Sportage; Fiat: Tempra");
+        M("1.5 Turbo", "B38", L3T, null, "BMW: 118i");
+        M("2.0 Turbo", null, L4T, null, "BMW: 120i; Audi: Q7");
+        M("3.0 Turbo", null, L6T, Gasolina, "BMW: X5");
+        M("3.0 Turbo Diesel", null, L6T, Diesel, "BMW: X5");
+        M("3.0 V6 Turbo", null, V6T, null, "Audi: Q7");
+        M("2.4 16V", "Ecotec", L4, Gasolina, "Chevrolet: Captiva");
+        M("3.6 V6", null, V6, Gasolina, "Chevrolet: Captiva");
+        M("1.5 Turbo", "Ecotec", L4T, Gasolina, "Chevrolet: Equinox");
+        M("2.0 Turbo", "Ecotec", L4T, Gasolina, "Chevrolet: Equinox");
+        M("1.6 16V", "Ecotec", L4, Flex, "Chevrolet: Sonic");
+        M("1.8 8V MPFI", "Família II", L4, null, "Chevrolet: Ipanema");
+        M("2.0 8V", "Família II", L4, null, "Chevrolet: Ipanema");
+        M("1.4 8V", null, L4, null, "Chevrolet: Chevette");
+        M("1.6 8V", null, L4, null, "Chevrolet: Chevette");
+        M("2.5 8V", null, L4, null, "Chevrolet: Opala, Caravan");
+        M("4.1 12V", "250", L6, null, "Chevrolet: Opala, Caravan, Omega, Silverado");
+        M("Diesel 4 cilindros", null, "4 cilindros", Diesel, "Chevrolet: D20, Silverado; Ford: F-1000");
+        M("1.8 8V", "Família I", L4, null, "Fiat: Palio, Palio Weekend, Siena, Strada, Idea, Doblò, Punto, Stilo");
+        M("1.8 16V", null, L4, Gasolina, "Fiat: Marea, Brava");
+        M("2.0 20V", "Fivetech", L5, Gasolina, "Fiat: Marea");
+        M("2.0 20V Turbo", "Fivetech", "5 cilindros, turbo", Gasolina, "Fiat: Marea");
+        M("2.4 20V", "Fivetech", L5, Gasolina, "Fiat: Marea, Stilo");
+        M("2.0 8V", null, L4, null, "Fiat: Tempra, Tipo");
+        M("1.3 8V", null, L4, null, "Fiat: 147");
+        M("1.5 Fiasa", "Fiasa", L4, null, "Fiat: Elba, Prêmio");
+        M("2.2 Turbo Diesel", null, L4T, Diesel, "Fiat: Titano, Toro; RAM: Rampage; Jeep: Commander");
+        M("1.6 HDi", "DV6", L4T, Diesel, "Citroën: Jumpy; Peugeot: Expert");
+        M("1.5 Turbo Diesel", null, L4T, Diesel, "Citroën: Jumpy; Peugeot: Expert; Fiat: Scudo");
+        M("1.6 16V", "TU5", L4, null, "Citroën: Berlingo; Peugeot: Partner");
+        M("2.3 Multijet", "F1A", L4T, Diesel, "Citroën: Jumper; Peugeot: Boxer; Iveco: Daily");
+        M("3.0 Turbo Diesel", "F1C", L4T, Diesel, "Iveco: Daily");
+        M("1.0 8V", null, L4, Gasolina, "Peugeot: 106");
+        M("1.8 16V", null, L4, Gasolina, "Peugeot: 306");
+        M("3.5 V6", "Duratec", V6, Gasolina, "Ford: Edge");
+        M("3.9 Turbo Diesel", "Cummins B", L4T, Diesel, "Ford: F-250");
+        M("1.5 Turbo", null, L4T, Gasolina, "Ford: Territory");
+        M("2.2 Turbo Diesel", "Duratorq", L4T, Diesel, "Ford: Transit");
+        M("2.0 Turbo Diesel", "EcoBlue", L4T, Diesel, "Ford: Transit, Ranger");
+        M("3.0 V6 Turbo Diesel", null, V6T, Diesel, "Ford: Ranger");
+        M("1.6 CHT", "CHT", L4, null, "Ford: Corcel, Belina, Del Rey, Pampa, Verona; Volkswagen: Logus, Gol, Voyage");
+        M("1.8 AP", "AP", L4, null, "Ford: Del Rey, Pampa, Belina, Verona, Versailles; Volkswagen: Apollo, Pointer");
+        M("2.0 AP", "AP", L4, null, "Ford: Versailles, Escort, Verona; Volkswagen: Pointer");
+        M("1600", "Boxer a ar", Ar, null, "Volkswagen: Variant");
+        M("3.0 V6", "Lambda", V6, Gasolina, "Hyundai: Azera");
+        M("3.3 V6", "Lambda", V6, Gasolina, "Hyundai: Azera, Santa Fe");
+        M("3.5 V6", "Lambda", V6, Gasolina, "Hyundai: Santa Fe; Kia: Carnival, Sorento");
+        M("2.4 16V", "Theta", L4, Gasolina, "Hyundai: Santa Fe, Sonata; Kia: Sorento");
+        M("1.8 16V", "Nu", L4, Gasolina, "Hyundai: Elantra, i30");
+        M("2.0 16V", "Nu", L4, Flex, "Hyundai: Elantra");
+        M("2.0 16V", "Beta", L4, Gasolina, "Hyundai: i30");
+        M("1.6 16V", "Gamma", L4, Flex, "Hyundai: i30");
+        M("2.5 Turbo Diesel", null, L4T, Diesel, "Hyundai: HR; Kia: Bongo");
+        M("1.0 Turbo", "Kappa", L3T + ", com motor elétrico", Hibrido, "Kia: Stonic");
+        M("2.0 Turbo Diesel", "Ingenium", L4T, Diesel, "Land Rover: Discovery Sport, Range Rover Evoque, Defender, Discovery");
+        M("2.0 Turbo", "Ingenium", L4T, null, "Land Rover: Discovery Sport, Range Rover Evoque, Defender");
+        M("2.2 Turbo Diesel", null, L4T, Diesel, "Land Rover: Freelander, Discovery Sport, Range Rover Evoque, Defender");
+        M("2.4 Turbo Diesel", null, L4T, Diesel, "Land Rover: Defender");
+        M("3.0 V6 Turbo Diesel", null, V6T, Diesel, "Land Rover: Discovery, Range Rover, Range Rover Sport");
+        M("1.6 Turbo", "M274", L4T, null, "Mercedes-Benz: C 180");
+        M("1.8 Turbo", "M271", L4T, Gasolina, "Mercedes-Benz: C 180, C 200");
+        M("2.0 Turbo", "M274", L4T, null, "Mercedes-Benz: C 200");
+        M("1.5 Turbo", "M264", L4T, null, "Mercedes-Benz: C 200");
+        M("2.0 Turbo", "M264", L4T, Gasolina, "Mercedes-Benz: GLC 300");
+        M("2.2 Turbo Diesel", "OM651", L4T, Diesel, "Mercedes-Benz: Sprinter");
+        M("1.6 Turbo Diesel", null, L4T, Diesel, "Mercedes-Benz: Vito");
+        M("2.0 16V", "4G94", L4, null, "Mitsubishi: Pajero TR4");
+        M("3.0 V6", "6G72", V6, Gasolina, "Mitsubishi: Pajero");
+        M("2.8 Turbo Diesel", "4M40", L4T, Diesel, "Mitsubishi: Pajero");
+        M("2.5 16V", null, Boxer, Gasolina, "Subaru: Outback, Forester");
+        M("2.0 16V", "J20A", L4, Gasolina, "Suzuki: SX4");
+        M("1.6 16V", "M16A", L4, Gasolina, "Suzuki: Swift");
+        M("1.5 16V", "K15B", L4, Gasolina, "Suzuki: Jimny");
+        M("3.7 Diesel", "14B", "4 cilindros, aspirado", Diesel, "Toyota: Bandeirante");
+        M("1.8 16V", "1ZZ", L4, null, "Toyota: Corolla Fielder");
+        M("1.5 16V", "2NR", L4, Flex, "Toyota: Yaris Cross");
+        M("1.8 16V", "MR18", L4, null, "Nissan: Grand Livina");
+        M("2.5 16V", null, L4, Gasolina, "Nissan: X-Trail");
+        M("1.0 16V", "D4D", L4, Gasolina, "Renault: Twingo");
+        M("1.2 8V", "D7F", L4, Gasolina, "Renault: Twingo");
+        M("1.3 Turbo", "H5H", L4T, Flex, "Renault: Boreal");
+        M("2.0 Turbo", "Drive-E", L4T, null, "Volvo: S60, V40, XC40, XC60, XC90");
+        M("2.0 Turbo Híbrido", "Drive-E", L4TH, Hibrido, "Volvo: S60, XC60, XC90");
 
         return mapa;
     }

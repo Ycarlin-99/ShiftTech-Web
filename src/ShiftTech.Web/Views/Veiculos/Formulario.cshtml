@@ -1,7 +1,6 @@
 @model VeiculoForm
 @{
   var repetido = (Veiculo?)ViewBag.Repetido;
-  var opcoes = (IReadOnlyList<MarcaModelo>)ViewBag.Opcoes;
   ViewData["Title"] = Model.Id == 0 ? "Cadastrar veículo" : "Editar veículo";
 }
 <header class="topo">
@@ -10,6 +9,10 @@
 <section class="folha">
   <form class="formulario" asp-action="Salvar" asp-route-id="" method="post">
     <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+    @if (ViewData["Parecidos"] is IReadOnlyList<Parecido> parecidos)
+    {
+      <partial name="_Parecidos" model="parecidos" />
+    }
     @if (repetido is not null)
     {
       <p class="aviso atencao" role="alert">Este carro já está cadastrado: @repetido.Descricao, placa @Placa.Formatar(repetido.Placa), de @repetido.Cliente.Nome.
@@ -22,15 +25,17 @@
         <select asp-for="ClienteId" asp-items="@(new SelectList(ViewBag.Clientes, "Id", "Nome"))"><option value="0">Escolha o cliente</option></select>
         <span asp-validation-for="ClienteId"></span></div>
     </div>
+    <div class="campo" hidden><label for="procurar-carro">Procurar carro ou motor</label>
+      <input id="procurar-carro" type="search" autocomplete="off" placeholder="Digite, por exemplo: gol 1.6, ea888, hb20 turbo">
+      <span class="dica">Escolha na lista e o sistema preenche os campos abaixo.</span></div>
     <div class="linha">
-      <div class="campo"><label asp-for="Marca"></label><input asp-for="Marca" list="marcas" autocomplete="off"><span asp-validation-for="Marca"></span></div>
-      <div class="campo"><label asp-for="Modelo"></label><input asp-for="Modelo" list="modelos" autocomplete="off"><span asp-validation-for="Modelo"></span></div>
-      <div class="campo"><label asp-for="Versao"></label><input asp-for="Versao" list="versoes" autocomplete="off"><span asp-validation-for="Versao"></span></div>
+      <div class="campo"><label asp-for="Marca"></label><input asp-for="Marca" autocomplete="off"><span asp-validation-for="Marca"></span></div>
+      <div class="campo"><label asp-for="Modelo"></label><input asp-for="Modelo" autocomplete="off"><span asp-validation-for="Modelo"></span></div>
+      <div class="campo"><label asp-for="Versao"></label><input asp-for="Versao" autocomplete="off"><span asp-validation-for="Versao"></span></div>
       <div class="campo"><label asp-for="Ano"></label><input asp-for="Ano" type="number"><span asp-validation-for="Ano"></span></div>
     </div>
-    <p class="mudo">Escolha a marca primeiro: modelos, versões e motores aparecem conforme o carro. O que não estiver na lista pode ser digitado.</p>
     <div class="linha">
-      <div class="campo"><label asp-for="Motor"></label><input asp-for="Motor" list="motores" placeholder="1.0, 2.0 Turbo" autocomplete="off"><span class="dica" id="tipo-motor" aria-live="polite"></span><span asp-validation-for="Motor"></span></div>
+      <div class="campo"><label asp-for="Motor"></label><input asp-for="Motor" placeholder="1.0, 2.0 Turbo" autocomplete="off"><span class="dica" id="tipo-motor" aria-live="polite"></span><span asp-validation-for="Motor"></span></div>
       <div class="campo"><label asp-for="CodigoMotor"></label><input asp-for="CodigoMotor" placeholder="EA888, Firefly" autocomplete="off"><span class="dica">A família do motor. O código exato é o gravado no bloco.</span><span asp-validation-for="CodigoMotor"></span></div>
     </div>
     <div class="linha">
@@ -38,20 +43,7 @@
       <div class="campo"><label asp-for="Combustivel"></label>
         <select asp-for="Combustivel" asp-items="@(new SelectList(VeiculoForm.Combustiveis))"><option value="">Não informado</option></select></div>
     </div>
-    <datalist id="marcas">
-      @foreach (var marca in opcoes.Select(o => o.Marca).Distinct())
-      {
-        <option value="@marca"></option>
-      }
-    </datalist>
-    <datalist id="modelos">
-      @foreach (var opcao in opcoes)
-      {
-        <option value="@opcao.Modelo" data-marca="@opcao.Marca">@opcao.Marca</option>
-      }
-    </datalist>
-    <datalist id="versoes"></datalist>
-    <datalist id="motores"></datalist>
     <div><button class="botao">Salvar veículo</button></div>
   </form>
 </section>
+<script type="module" src="~/carro.js" asp-append-version="true"></script>

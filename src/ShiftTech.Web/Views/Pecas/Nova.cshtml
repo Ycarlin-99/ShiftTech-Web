@@ -6,6 +6,10 @@
 <section class="folha">
   <form class="formulario" asp-action="Nova" method="post">
     <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+    @if (ViewData["Parecidos"] is IReadOnlyList<Parecido> parecidos)
+    {
+      <partial name="_Parecidos" model="parecidos" />
+    }
     <div class="linha">
       <div class="campo"><label asp-for="Codigo"></label><input asp-for="Codigo" autocomplete="off"><span asp-validation-for="Codigo"></span></div>
       <div class="campo"><label asp-for="Nome"></label><input asp-for="Nome" autocomplete="off"><span asp-validation-for="Nome"></span></div>

@@ -22,7 +22,8 @@ public class VeiculosController(OficinaDb db, Relogio relogio) : OficinaControll
         if (veiculo is null)
             return NotFound();
         var ordens = await db.Ordens.Where(o => o.VeiculoId == id).OrderByDescending(o => o.Id).ParaLinhas(relogio.Hoje).ToListAsync();
-        return View(new VeiculoTela(veiculo, ordens));
+        var motor = (await ModeloAsync(veiculo.Marca, veiculo.Modelo))?.Motor(veiculo.Motor);
+        return View(new VeiculoTela(veiculo, ordens, motor?.Codigo == veiculo.CodigoMotor ? motor?.Tipo : null));
     }
 
     [Authorize(Policy = Politicas.Atendimento)]
@@ -32,25 +33,40 @@ public class VeiculosController(OficinaDb db, Relogio relogio) : OficinaControll
     public async Task<IActionResult> Editar(int id) =>
         await db.Veiculos.FindAsync(id) is { } veiculo ? await FormularioAsync(VeiculoForm.De(veiculo)) : NotFound();
 
-    /// <summary>Versões e motores do modelo escolhido, mais os que a oficina já cadastrou nele.</summary>
+    /// <summary>Busca única do cadastro: "gol 1.6", "ea888", "hb20 turbo".</summary>
+    [Authorize(Policy = Politicas.Atendimento)]
+    public async Task<IActionResult> Procurar(string? texto)
+    {
+        var achados = BuscaDeCarros.Procurar(await db.ModelosComMotoresAsync(), texto is { Length: > 60 } ? texto[..60] : texto, 15);
+        return Json(achados.Select(c => new
+        {
+            c.Modelo.Marca,
+            Modelo = c.Modelo.Nome,
+            Motor = c.Motor?.Nome,
+            c.Motor?.Codigo,
+            c.Motor?.Tipo,
+            c.Motor?.Combustivel
+        }));
+    }
+
+    [Authorize(Policy = Politicas.Atendimento)]
+    public async Task<IActionResult> Modelos() => Json(await db.MarcasEModelosAsync());
+
+    /// <summary>Versões e motores do modelo escolhido.</summary>
     [Authorize(Policy = Politicas.Atendimento)]
     public async Task<IActionResult> Opcoes(string? marca, string? modelo)
     {
-        (marca, modelo) = CatalogoVeiculos.Ajustar(marca ?? "", modelo ?? "", await OpcoesAsync());
-        var cadastrados = await db.Veiculos.Where(v => v.Marca == marca && v.Modelo == modelo)
-            .Select(v => new { v.Versao, v.Motor, v.CodigoMotor }).Distinct().ToListAsync();
-
-        var versoes = CatalogoVersoes.De(marca, modelo)
-            .Concat(cadastrados.Where(c => c.Versao is not null).Select(c => c.Versao!))
-            .DistinctBy(CatalogoVeiculos.Chave).Order();
-        var motores = CatalogoMotores.De(marca, modelo)
-            .Concat(cadastrados.Where(c => c.Motor is not null && c.CodigoMotor is not null).Select(c => new Motor(c.Motor!, c.CodigoMotor!, "", null)))
-            .DistinctBy(m => CatalogoVeiculos.Chave(m.Nome)).OrderBy(m => m.Nome);
-        return Json(new { versoes, motores });
+        (marca, modelo) = CatalogoVeiculos.Ajustar(marca ?? "", modelo ?? "", await db.MarcasEModelosAsync());
+        var carro = await ModeloAsync(marca, modelo);
+        return Json(new
+        {
+            versoes = carro?.Versoes.Select(v => v.Nome).Order().ToList() ?? [],
+            motores = (carro?.Motores ?? []).OrderBy(m => m.Nome).Select(m => new { m.Nome, m.Codigo, m.Tipo, m.Combustivel })
+        });
     }
 
     [HttpPost, Authorize(Policy = Politicas.Atendimento)]
-    public async Task<IActionResult> Salvar(VeiculoForm form)
+    public async Task<IActionResult> Salvar(VeiculoForm form, string? ciente)
     {
         if (ModelState.IsValid && !await db.Clientes.AnyAsync(c => c.Id == form.ClienteId))
             ModelState.AddModelError(nameof(form.ClienteId), "Escolha o proprietário.");
@@ -60,13 +76,19 @@ public class VeiculosController(OficinaDb db, Relogio relogio) : OficinaControll
             return await FormularioAsync(form, repetido);
 
         // "vw" e "gol" viram "Volkswagen" e "Gol", para o mesmo modelo não aparecer com dois nomes.
-        (form.Marca, form.Modelo) = CatalogoVeiculos.Ajustar(form.Marca, form.Modelo, await OpcoesAsync());
+        (form.Marca, form.Modelo) = CatalogoVeiculos.Ajustar(form.Marca, form.Modelo, await db.MarcasEModelosAsync());
+        var daLista = await ModeloAsync(form.Marca, form.Modelo);
+        form.Versao = daLista?.Versao(form.Versao)?.Nome ?? form.Versao;
+        form.Motor = daLista?.Motor(form.Motor)?.Nome ?? form.Motor;
         if (string.IsNullOrWhiteSpace(form.CodigoMotor))
-            form.CodigoMotor = CatalogoMotores.Procurar(form.Marca, form.Modelo, form.Motor)?.Codigo;
+            form.CodigoMotor = daLista?.Motor(form.Motor)?.Codigo;
 
         var veiculo = form.Id == 0 ? new Veiculo() : await db.Veiculos.FindAsync(form.Id);
         if (veiculo is null)
             return NotFound();
+        if (this.PrecisaConfirmar(await ParecidosAsync(form, veiculo, daLista), ciente))
+            return await FormularioAsync(form);
+        var antes = (veiculo.Marca, veiculo.Modelo, veiculo.Versao, veiculo.Motor, veiculo.CodigoMotor);
         form.AplicarEm(veiculo);
         if (form.Id == 0)
             db.Veiculos.Add(veiculo);
@@ -82,6 +104,9 @@ public class VeiculosController(OficinaDb db, Relogio relogio) : OficinaControll
             return await FormularioAsync(form, await RepetidoAsync(form));
         }
 
+        // Só quando o carro mudou: editar a cor não traz de volta um motor que o administrador tirou da lista.
+        if (antes != (veiculo.Marca, veiculo.Modelo, veiculo.Versao, veiculo.Motor, veiculo.CodigoMotor))
+            await db.AprenderAsync(veiculo);
         Avisar(form.Id == 0 ? $"{veiculo.Descricao}: veículo cadastrado." : "Veículo atualizado.");
         return RedirectToAction(nameof(Detalhes), new { id = veiculo.Id });
     }
@@ -112,15 +137,44 @@ public class VeiculosController(OficinaDb db, Relogio relogio) : OficinaControll
         return db.Veiculos.AsNoTracking().Include(v => v.Cliente).SingleOrDefaultAsync(v => v.PlacaMercosul == placa && v.Id != form.Id);
     }
 
-    private async Task<IReadOnlyList<MarcaModelo>> OpcoesAsync() =>
-        CatalogoVeiculos.Com(await db.Veiculos.Select(v => new MarcaModelo(v.Marca, v.Modelo)).Distinct().ToListAsync());
+    /// <summary>Placa com um erro de digitação em um carro igual ou do mesmo dono, e nomes quase iguais aos da lista.</summary>
+    private async Task<List<Parecido>> ParecidosAsync(VeiculoForm form, Veiculo atual, ModeloCarro? daLista)
+    {
+        var parecidos = new List<Parecido>();
+        var placa = Placa.ParaMercosul(Placa.Normalizar(form.Placa));
+        if (placa != Placa.ParaMercosul(atual.Placa))
+        {
+            var outros = await db.Veiculos.AsNoTracking().Include(v => v.Cliente).OrderBy(v => v.Id)
+                .Where(v => v.Id != form.Id && (v.ClienteId == form.ClienteId || v.Marca == form.Marca && v.Modelo == form.Modelo)).ToListAsync();
+            parecidos.AddRange(outros.Where(v => Semelhanca.PlacasParecidas(Placa.ParaMercosul(v.Placa), placa)).Take(5)
+                .Select(v => new Parecido($"{v.Descricao}, placa {Placa.Formatar(v.Placa)}, de {v.Cliente.Nome}", Url.Action(nameof(Detalhes), new { id = v.Id }))));
+        }
+
+        var trocouModelo = (form.Marca, form.Modelo) != (atual.Marca, atual.Modelo);
+        if (daLista is null)
+        {
+            if (trocouModelo)
+                parecidos.AddRange((await db.MarcasEModelosAsync()).ParecidosCom(form.Marca, form.Modelo));
+            return parecidos;
+        }
+        if ((trocouModelo || form.Versao != atual.Versao) && daLista.Versao(form.Versao) is null)
+            parecidos.AddRange(daLista.Versoes.Where(v => Semelhanca.Parecidos(v.Nome, form.Versao)).Take(3).Select(v => new Parecido($"Na lista de carros existe a versão {v.Nome}")));
+        if ((trocouModelo || form.Motor != atual.Motor) && daLista.Motor(form.Motor) is null)
+            parecidos.AddRange(daLista.Motores.Where(m => Semelhanca.Parecidos(m.Nome, form.Motor)).Take(3).Select(m => new Parecido($"Na lista de carros existe o motor {m.Nome}")));
+        return parecidos;
+    }
+
+    private Task<ModeloCarro?> ModeloAsync(string marca, string modelo)
+    {
+        var chave = $"{CatalogoVeiculos.Chave(marca)}|{CatalogoVeiculos.Chave(modelo)}";
+        return db.Modelos.AsNoTracking().Include(m => m.Motores).Include(m => m.Versoes).AsSplitQuery().SingleOrDefaultAsync(m => m.Chave == chave);
+    }
 
     private async Task<IActionResult> FormularioAsync(VeiculoForm form, Veiculo? repetido = null)
     {
         if (repetido is not null)
             ModelState.AddModelError(nameof(form.Placa), "Este carro já está cadastrado.");
         ViewBag.Repetido = repetido;
-        ViewBag.Opcoes = await OpcoesAsync();
         ViewBag.Clientes = await db.Clientes.AsNoTracking().OrderBy(c => c.Nome).ToListAsync();
         return View("Formulario", form);
     }

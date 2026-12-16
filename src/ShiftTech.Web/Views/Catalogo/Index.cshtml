@@ -1,0 +1,47 @@
+@model ListaTela<ModeloCarro>
+@{
+  ViewData["Title"] = "Lista de carros e motores";
+}
+<header class="topo">
+  <div><a class="voltar" asp-controller="Veiculos" asp-action="Index" asp-route-id="">Veículos</a><h1>Lista de carros e motores</h1>
+    <p class="mudo">É daqui que saem as sugestões do cadastro de veículos. Mudar a lista não altera os carros já cadastrados.</p></div>
+</header>
+<section class="folha">
+  <form class="filtros" asp-action="Index" asp-route-id="" method="get">
+    <div class="campo"><label for="busca">Buscar</label><input id="busca" name="busca" type="search" value="@Model.Busca" placeholder="Golf, EA888, HB20 turbo"></div>
+    <button class="botao leve">Buscar</button>
+  </form>
+  @if (Model.Pagina.Itens.Count == 0)
+  {
+    <p class="vazio">Nenhum modelo encontrado. Se ele falta na lista, adicione abaixo.</p>
+  }
+  else
+  {
+    <table class="tabela">
+      <thead><tr><th>Modelo</th><th>Motores</th><th class="direita">Versões</th></tr></thead>
+      <tbody>
+        @foreach (var m in Model.Pagina.Itens)
+        {
+          <tr>
+            <td data-nome="Modelo"><a asp-action="Detalhes" asp-route-id="@m.Id">@m.Descricao</a></td>
+            <td data-nome="Motores">@(m.Motores.Count == 0 ? "Nenhum" : string.Join(", ", m.Motores.Select(x => x.Nome).Order()))</td>
+            <td data-nome="Versões" class="direita numero">@m.Versoes.Count</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <partial name="_Paginacao" model="Model.Pagina" />
+  }
+</section>
+<section class="folha">
+  <h2>Adicionar modelo</h2>
+  <form class="filtros" asp-action="Novo" asp-route-id="" method="post">
+    @if (ViewData["Parecidos"] is IReadOnlyList<Parecido> parecidos)
+    {
+      <partial name="_Parecidos" model="parecidos" />
+    }
+    <div class="campo"><label for="marca">Marca</label><input id="marca" name="marca" value="@ViewBag.Marca" maxlength="60" required autocomplete="off"></div>
+    <div class="campo"><label for="modelo">Modelo</label><input id="modelo" name="modelo" value="@ViewBag.Modelo" maxlength="80" required autocomplete="off"></div>
+    <button class="botao">Adicionar</button>
+  </form>
+</section>

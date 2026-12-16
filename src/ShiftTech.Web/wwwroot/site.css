@@ -77,6 +77,9 @@ a { color: var(--azul); text-underline-offset: 3px; }
 .validation-summary-errors ul { margin: 0; padding: 0; list-style: none; }
 
 .conflito { display: grid; gap: 10px; scroll-margin-top: 72px; }
+.conflito p, .conflito ul { margin: 0; }
+.conflito ul { padding-left: 20px; font-weight: 400; }
+.filtros > .conflito { flex: 1 1 100%; }
 .conflito dl { display: grid; gap: 6px; margin: 0; color: var(--tinta); font-weight: 400; }
 .conflito dt { font-weight: 600; font-size: .9rem; }
 .conflito dd { margin: 0; }
@@ -149,6 +152,16 @@ a { color: var(--azul); text-underline-offset: 3px; }
 .linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; align-items: start; }
 .campo { display: grid; gap: 5px; min-width: 0; }
 .campo label, legend { font-weight: 600; font-size: .94rem; }
+.campo:has(> .sugestoes) { position: relative; }
+.sugestoes { position: absolute; z-index: 5; top: 68px; left: 0; min-width: 100%; width: max-content; max-width: min(420px, calc(100vw - 64px)); max-height: 300px; overflow-y: auto; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--papel); border: 1px solid #93a1b5; border-radius: var(--raio); box-shadow: 0 8px 24px rgb(11 31 58 / .18); }
+#procurar-carro-sugestoes { width: 100%; max-width: none; }
+.sugestoes li { display: grid; padding: 8px 10px; border-radius: 4px; cursor: pointer; }
+.sugestoes li small { color: var(--mudo); }
+.sugestoes li:hover, .sugestoes li[aria-selected="true"] { background: #e3edf9; }
+.sugestoes li.nada { color: var(--mudo); cursor: default; background: none; }
+.versoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.versoes li { display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 12px; border: 1px solid var(--linha); border-radius: var(--raio); }
+.versoes button { min-width: 32px; min-height: 32px; border: 0; background: none; color: var(--perigo); font-size: 1.2rem; cursor: pointer; }
 .dica { font-size: .88rem; color: var(--mudo); }
 input, select, textarea { width: 100%; min-height: 42px; padding: 8px 12px; font: inherit; color: inherit; background: #fff; border: 1px solid #93a1b5; border-radius: var(--raio); }
 input:hover, select:hover, textarea:hover { border-color: var(--tinta); }

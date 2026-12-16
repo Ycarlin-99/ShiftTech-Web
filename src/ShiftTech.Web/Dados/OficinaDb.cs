@@ -12,6 +12,7 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
     public DbSet<Compra> Compras => Set<Compra>();
     public DbSet<Despesa> Despesas => Set<Despesa>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<ModeloCarro> Modelos => Set<ModeloCarro>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder config)
     {
@@ -56,6 +57,36 @@ public class OficinaDb(DbContextOptions<OficinaDb> opcoes) : DbContext(opcoes)
                 "CONVERT(nvarchar(7), LEFT([Placa], 4) + TRANSLATE(SUBSTRING([Placa], 5, 1), '0123456789', 'ABCDEFGHIJ') + SUBSTRING([Placa], 6, 2))", stored: true);
             e.HasIndex(v => v.PlacaMercosul).IsUnique();
             e.HasOne(v => v.Cliente).WithMany(c => c.Veiculos).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelo.Entity<ModeloCarro>(e =>
+        {
+            e.ToTable("ModeloCarro");
+            e.Property(m => m.Marca).HasMaxLength(60);
+            e.Property(m => m.Nome).HasMaxLength(80);
+            e.Property(m => m.Chave).HasMaxLength(141);
+            e.HasIndex(m => m.Chave).IsUnique();
+            e.HasMany(m => m.Motores).WithOne().HasForeignKey(m => m.ModeloCarroId);
+            e.HasMany(m => m.Versoes).WithOne().HasForeignKey(v => v.ModeloCarroId);
+        });
+
+        modelo.Entity<MotorCarro>(e =>
+        {
+            e.ToTable("MotorCarro");
+            e.Property(m => m.Nome).HasMaxLength(30);
+            e.Property(m => m.Chave).HasMaxLength(30);
+            e.Property(m => m.Codigo).HasMaxLength(20);
+            e.Property(m => m.Tipo).HasMaxLength(60);
+            e.Property(m => m.Combustivel).HasMaxLength(20);
+            e.HasIndex(m => new { m.ModeloCarroId, m.Chave }).IsUnique();
+        });
+
+        modelo.Entity<VersaoCarro>(e =>
+        {
+            e.ToTable("VersaoCarro");
+            e.Property(v => v.Nome).HasMaxLength(60);
+            e.Property(v => v.Chave).HasMaxLength(60);
+            e.HasIndex(v => new { v.ModeloCarroId, v.Chave }).IsUnique();
         });
 
         modelo.Entity<Peca>(e =>

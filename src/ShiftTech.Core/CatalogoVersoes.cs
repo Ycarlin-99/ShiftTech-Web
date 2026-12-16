@@ -1,8 +1,8 @@
 namespace ShiftTech.Core;
 
 /// <summary>
-/// Versões de acabamento mais comuns de cada modelo no Brasil, de vários anos juntos.
-/// Como nos motores, é uma sugestão: o que não estiver aqui pode ser digitado.
+/// Versões de acabamento com que a lista começa, de vários anos juntos. Como nos motores,
+/// depois o administrador corrige e completa pela tela.
 /// </summary>
 public static class CatalogoVersoes
 {
@@ -199,6 +199,74 @@ public static class CatalogoVersoes
         Volkswagen | Voyage | S, LS, CL, GL, GLS, Trend, Comfortline, Trendline, Highline, Evidence
         Volvo | XC40 | Momentum, Inscription, R-Design, Plus, Ultimate, Recharge
         Volvo | XC60 | Kinetic, Momentum, Inscription, R-Design, Plus, Ultimate, Recharge
+        BMW | 118i | Sport, Urban, Full, M Sport
+        BMW | 120i | Sport, Active Flex, M Sport
+        BMW | X5 | xDrive35i, xDrive30d, xDrive45e, xDrive50e, M Sport
+        BYD | Dolphin Mini | GL, GS
+        BYD | Seal | AWD
+        BYD | Song Plus | DM-i, Premium
+        Caoa Chery | Arrizo 5 | RT, RX, RXT
+        Caoa Chery | Arrizo 6 | GSX, Pro
+        Caoa Chery | Tiggo 3X | Plus, Pro
+        Chevrolet | Captiva | Sport, Ecotec
+        Chevrolet | Chevette | L, SL, SL/E, Junior, DL, Hatch, Marajó
+        Chevrolet | Opala | Especial, Luxo, Comodoro, Diplomata, SS
+        Chevrolet | Caravan | Comodoro, Diplomata, SS
+        Chevrolet | Ipanema | SL, SL/E, GL, GLS
+        Chevrolet | Sonic | LT, LTZ, Effect
+        Citroën | Jumper | Furgão, Minibus, Vetrato
+        Citroën | Jumpy | Furgão, Minibus, Vitré
+        Fiat | Brava | SX, ELX, HGT
+        Fiat | Elba | S, CS, CSL, Weekend
+        Fiat | Prêmio | S, CS, CSL
+        Fiat | Scudo | Cargo, Multi
+        Fiat | Tempra | Prata, Ouro, SX, HLX, Turbo, SW
+        Fiat | Tipo | 1.6 i.e., SLX, Sedicivalvole
+        Ford | Bronco Sport | Wildtrak
+        Ford | Corcel | L, LDO, GL, GT
+        Ford | Del Rey | L, GL, GLX, Ghia, Ouro
+        Ford | Pampa | L, GL, S, 4x4
+        Ford | F-250 | XL, XLT, Tropical
+        Ford | Transit | Furgão, Chassi, Minibus
+        Ford | Verona | LX, GLX, GL, Ghia
+        Ford | Versailles | GL, Ghia, Royale
+        Hyundai | Azera | GLS
+        Hyundai | Elantra | GLS, Special Edition, Top
+        Hyundai | i30 | GLS, CW
+        Hyundai | Santa Fe | GLS
+        Iveco | Daily | 30S13, 35S14, 35S15, 45S17, 55C17, 70C17
+        Kia | Sorento | EX, EX2, S
+        Land Rover | Defender | 90, 110, 130, S, SE, HSE, X
+        Land Rover | Discovery | S, SE, HSE, HSE Luxury
+        Land Rover | Range Rover Sport | S, SE, HSE, HSE Dynamic, Autobiography
+        Mercedes-Benz | C 200 | Avantgarde, Exclusive, EQ Boost, AMG Line
+        Mercedes-Benz | CLA 200 | Urban, Vision, First Edition, AMG Line
+        Mercedes-Benz | GLA 200 | Style, Advance, Vision, Night, AMG Line
+        Mercedes-Benz | GLB 200 | Advance, Progressive, AMG Line
+        Mitsubishi | Outlander | GLS, HPE, HPE-S, GT, Comfort
+        Mitsubishi | Pajero TR4 | GLS, 4x2, 4x4
+        Nissan | Grand Livina | S, SL
+        Nissan | Leaf | Tekna
+        Peugeot | 5008 | Griffe, Griffe Pack, Allure
+        Peugeot | Partner | Furgão, Escapade, Rapid
+        Renault | Boreal | Evolution, Techno, Iconic
+        Renault | Kangoo | Express, Authentique, Expression, Sportway
+        Renault | Twingo | Pack, Initiale
+        Subaru | XV | S, Base
+        Suzuki | S-Cross | 4You, 4Sport, 4Style, 4All
+        Suzuki | Swift | Sport, Sport R
+        Toyota | Bandeirante | Jipe, Picape, Cabine dupla
+        Toyota | Corolla Fielder | XEi, SE-G, S
+        Toyota | Yaris Cross | XRE, XRX, XRE Hybrid, XRX Hybrid
+        Volkswagen | Apollo | GL, GLS, VIP
+        Volkswagen | Bora | Comfortline
+        Volkswagen | Brasília | Standard, LS
+        Volkswagen | Logus | CL, CLi, GL, GLi, GLS, GLSi, Wolfsburg
+        Volkswagen | Pointer | CLi, GLi, GTi
+        Volkswagen | Quantum | CL, GL, GLS, CS, CG, Evidence, Exclusiv
+        Volvo | S60 | Kinetic, Momentum, Inscription, R-Design, T4, T5
+        Volvo | V40 | Kinetic, Momentum, Inscription, R-Design, Cross Country
+        Volvo | XC90 | Momentum, Inscription, R-Design, Plus, Ultimate, Recharge
         """);
 
     public static IEnumerable<MarcaModelo> Modelos => PorModelo.Keys.Select(c => new MarcaModelo(c.Item1, c.Item2));

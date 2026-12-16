@@ -97,6 +97,10 @@
       <h2>Lançar despesa</h2>
       <form class="formulario" asp-action="Despesa" asp-route-id="" asp-route-mes="@Chave(Model.Mes)" method="post">
         <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+        @if (ViewData["Parecidos"] is IReadOnlyList<Parecido> parecidos)
+        {
+          <partial name="_Parecidos" model="parecidos" />
+        }
         <div class="campo"><label asp-for="Form.Descricao"></label><input asp-for="Form.Descricao" placeholder="Conta de luz, por exemplo" autocomplete="off"><span asp-validation-for="Form.Descricao"></span></div>
         <div class="campo"><label asp-for="Form.Categoria"></label>
           <select asp-for="Form.Categoria">

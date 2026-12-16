@@ -1,0 +1,86 @@
+@model ModeloTela
+@{
+  var m = Model.Modelo;
+  ViewData["Title"] = m.Descricao;
+}
+<header class="topo">
+  <div><a class="voltar" asp-action="Index" asp-route-id="">Lista de carros e motores</a><h1>@m.Descricao</h1></div>
+  <form asp-action="Excluir" asp-route-id="@m.Id" method="post" data-confirma="Remover este modelo da lista? Os veículos já cadastrados continuam."><button class="botao perigo">Remover modelo</button></form>
+</header>
+<section class="folha">
+  <h2>Motores</h2>
+  @if (m.Motores.Count == 0)
+  {
+    <p class="vazio">Nenhum motor ainda.</p>
+  }
+  else
+  {
+    <table class="tabela">
+      <thead><tr><th>Motor</th><th>Código</th><th>Tipo</th><th>Combustível</th><th><span class="so-leitor">Ações</span></th></tr></thead>
+      <tbody>
+        @foreach (var x in m.Motores.OrderBy(x => x.Nome))
+        {
+          <tr>
+            <td data-nome="Motor">@x.Nome</td>
+            <td data-nome="Código">@(x.Codigo ?? "Não informado")</td>
+            <td data-nome="Tipo">@(x.Tipo ?? "Não informado")</td>
+            <td data-nome="Combustível">@(x.Combustivel ?? "Varia")</td>
+            <td><div class="definir">
+              <a class="botao leve pequeno" asp-action="Detalhes" asp-route-id="@m.Id" asp-route-motor="@x.Id" asp-fragment="motor" aria-label="Editar @x.Nome">Editar</a>
+              <form asp-action="RemoverMotor" asp-route-id="@m.Id" method="post" data-confirma="Remover este motor da lista?">
+                <input type="hidden" name="motorId" value="@x.Id"><button class="botao perigo pequeno" aria-label="Remover @x.Nome">Remover</button>
+              </form>
+            </div></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+  <form class="formulario" id="motor" asp-action="SalvarMotor" asp-route-id="@m.Id" method="post">
+    <h3>@(Model.Form.Id == 0 ? "Adicionar motor" : "Editar motor")</h3>
+    <input type="hidden" asp-for="Form.Id">
+    @if (ViewData["MotoresParecidos"] is IReadOnlyList<Parecido> motoresParecidos)
+    {
+      <partial name="_Parecidos" model="motoresParecidos" />
+    }
+    <div class="linha">
+      <div class="campo"><label asp-for="Form.Nome"></label><input asp-for="Form.Nome" placeholder="2.0 TSI" autocomplete="off"><span asp-validation-for="Form.Nome"></span></div>
+      <div class="campo"><label asp-for="Form.Codigo"></label><input asp-for="Form.Codigo" placeholder="EA888" autocomplete="off"><span asp-validation-for="Form.Codigo"></span></div>
+      <div class="campo"><label asp-for="Form.Tipo"></label><input asp-for="Form.Tipo" placeholder="4 cilindros, turbo" autocomplete="off"><span asp-validation-for="Form.Tipo"></span></div>
+      <div class="campo"><label asp-for="Form.Combustivel"></label>
+        <select asp-for="Form.Combustivel" asp-items="@(new SelectList(VeiculoForm.Combustiveis))"><option value="">Varia</option></select><span asp-validation-for="Form.Combustivel"></span></div>
+    </div>
+    <div class="acoes"><button class="botao">Salvar motor</button>
+      @if (Model.Form.Id != 0)
+      {
+        <a asp-action="Detalhes" asp-route-id="@m.Id" asp-route-motor="">Cancelar</a>
+      }</div>
+  </form>
+</section>
+<section class="folha">
+  <h2>Versões</h2>
+  @if (m.Versoes.Count == 0)
+  {
+    <p class="vazio">Nenhuma versão ainda.</p>
+  }
+  else
+  {
+    <ul class="versoes">
+      @foreach (var v in m.Versoes.OrderBy(v => v.Nome))
+      {
+        <li>@v.Nome
+          <form asp-action="RemoverVersao" asp-route-id="@m.Id" method="post" data-confirma="Remover esta versão da lista?">
+            <input type="hidden" name="versaoId" value="@v.Id"><button aria-label="Remover @v.Nome">×</button>
+          </form></li>
+      }
+    </ul>
+  }
+  <form class="filtros" asp-action="AdicionarVersao" asp-route-id="@m.Id" method="post">
+    @if (ViewData["VersoesParecidas"] is IReadOnlyList<Parecido> versoesParecidas)
+    {
+      <partial name="_Parecidos" model="versoesParecidas" />
+    }
+    <div class="campo"><label for="versao">Adicionar versão</label><input id="versao" name="versao" value="@ViewBag.Versao" maxlength="60" required autocomplete="off"></div>
+    <button class="botao leve">Adicionar</button>
+  </form>
+</section>

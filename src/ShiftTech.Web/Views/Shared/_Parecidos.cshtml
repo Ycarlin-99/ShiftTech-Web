@@ -1,0 +1,14 @@
+@model IReadOnlyList<Parecido>
+<div class="aviso atencao conflito" role="alert">
+  <p>Ainda não foi salvo. Confira se já não está cadastrado:</p>
+  <ul>
+    @foreach (var p in Model)
+    {
+      <li>@p.Texto @if (p.Endereco is not null)
+        {
+          <a href="@p.Endereco" target="_blank">Abrir</a>
+        }</li>
+    }
+  </ul>
+  <label class="marcar"><input type="checkbox" name="ciente" value="@Parecido.Assinatura(Model)"><span>Já conferi e está certo assim. Depois de marcar, salve de novo.</span></label>
+</div>

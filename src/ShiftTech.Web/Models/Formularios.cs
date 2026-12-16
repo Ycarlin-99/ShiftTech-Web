@@ -61,6 +61,23 @@ public class ClienteForm
     }
 }
 
+public class MotorForm
+{
+    public int Id { get; set; }
+
+    [Display(Name = "Motor"), Required(ErrorMessage = "Informe o motor."), StringLength(30, ErrorMessage = "Use até {1} caracteres.")]
+    public string Nome { get; set; } = "";
+
+    [Display(Name = "Código"), StringLength(20, ErrorMessage = "Use até {1} caracteres.")]
+    public string? Codigo { get; set; }
+
+    [Display(Name = "Tipo"), StringLength(60, ErrorMessage = "Use até {1} caracteres.")]
+    public string? Tipo { get; set; }
+
+    [Display(Name = "Combustível"), StringLength(20, ErrorMessage = "Use até {1} caracteres.")]
+    public string? Combustivel { get; set; }
+}
+
 public class VeiculoForm
 {
     public static readonly string[] Combustiveis = ["Flex", "Gasolina", "Etanol", "Diesel", "Híbrido", "Elétrico", "GNV"];

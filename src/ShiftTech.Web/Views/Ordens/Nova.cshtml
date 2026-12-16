@@ -15,6 +15,10 @@
   </div>
   <form class="formulario" asp-action="Nova" method="post">
     <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+    @if (ViewData["Parecidos"] is IReadOnlyList<Parecido> parecidos)
+    {
+      <partial name="_Parecidos" model="parecidos" />
+    }
     <input type="hidden" asp-for="Form.VeiculoId">
     <div class="campo"><label asp-for="Form.Problema"></label><textarea asp-for="Form.Problema" autofocus></textarea><span asp-validation-for="Form.Problema"></span></div>
     <div class="linha">

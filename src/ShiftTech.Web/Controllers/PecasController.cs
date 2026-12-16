@@ -32,11 +32,13 @@ public class PecasController(OficinaDb db, Relogio relogio) : OficinaController
     public IActionResult Nova() => View(new PecaForm());
 
     [HttpPost, Authorize(Policy = Politicas.Precos)]
-    public async Task<IActionResult> Nova(PecaForm form)
+    public async Task<IActionResult> Nova(PecaForm form, string? ciente)
     {
         if (!ModelState.IsValid)
             return View(form);
         var peca = new Peca();
+        if (await RepetidaAsync(form, peca, ciente))
+            return View(form);
         Aplicar(form, peca);
         if (form.EstoqueInicial > 0)
             peca.DarEntrada(form.EstoqueInicial, "Estoque inicial", relogio.Agora);
@@ -62,12 +64,14 @@ public class PecasController(OficinaDb db, Relogio relogio) : OficinaController
     }
 
     [HttpPost, Authorize(Policy = Politicas.Precos)]
-    public async Task<IActionResult> Detalhes(int id, [Bind(Prefix = "Form")] PecaForm form)
+    public async Task<IActionResult> Detalhes(int id, [Bind(Prefix = "Form")] PecaForm form, string? ciente)
     {
         var peca = await db.Pecas.FindAsync(id);
         if (peca is null)
             return NotFound();
         if (!ModelState.IsValid)
+            return await TelaAsync(peca, form);
+        if (await RepetidaAsync(form, peca, ciente, "Form."))
             return await TelaAsync(peca, form);
         Aplicar(form, peca);
         if (!await SalvarAsync("Form."))
@@ -104,6 +108,26 @@ public class PecasController(OficinaDb db, Relogio relogio) : OficinaController
             AvisarErro("O estoque mudou enquanto você digitava. Tente de novo.");
         }
         return RedirectToAction(nameof(Detalhes), new { id });
+    }
+
+    /// <summary>O mesmo código ou o mesmo nome é recusado; nome parecido pede confirmação. Ao editar, só o que mudou é conferido.</summary>
+    private async Task<bool> RepetidaAsync(PecaForm form, Peca atual, string? ciente, string prefixo = "")
+    {
+        var outras = await db.Pecas.Where(p => p.Id != atual.Id).OrderBy(p => p.Nome).ThenBy(p => p.Id).Select(p => new { p.Id, p.Codigo, p.Nome }).ToListAsync();
+        if (!Semelhanca.MesmoCodigo(form.Codigo, atual.Codigo) && outras.FirstOrDefault(p => Semelhanca.MesmoCodigo(p.Codigo, form.Codigo)) is { } mesma)
+        {
+            ModelState.AddModelError(prefixo + nameof(form.Codigo), $"Já existe uma peça com este código: {mesma.Codigo}, {mesma.Nome}.");
+            return true;
+        }
+        if (Semelhanca.Iguais(form.Nome, atual.Nome, frase: true))
+            return false;
+        if (outras.FirstOrDefault(p => Semelhanca.Iguais(p.Nome, form.Nome, frase: true)) is { } igual)
+        {
+            ModelState.AddModelError(prefixo + nameof(form.Nome), $"Esta peça já existe: {igual.Nome}, código {igual.Codigo}. Se for outra, ponha a marca ou o carro no nome.");
+            return true;
+        }
+        return this.PrecisaConfirmar(outras.Where(p => Semelhanca.Parecidos(p.Nome, form.Nome, frase: true)).Take(5)
+            .Select(p => new Parecido($"{p.Nome}, código {p.Codigo}", Url.Action(nameof(Detalhes), new { id = p.Id }))).ToList(), ciente);
     }
 
     private void Aplicar(PecaForm form, Peca peca)

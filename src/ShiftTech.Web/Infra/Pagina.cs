@@ -26,4 +26,11 @@ public static class PaginaExtensoes
         var itens = await consulta.Skip((numero - 1) * tamanho).Take(tamanho).ToListAsync();
         return new Pagina<T>(itens, numero, total, tamanho);
     }
+
+    /// <summary>Para uma lista que já está na memória.</summary>
+    public static Pagina<T> Paginar<T>(this IReadOnlyCollection<T> lista, int numero, int tamanho = TamanhoPadrao)
+    {
+        numero = Math.Clamp(numero, 1, Math.Max(1, (int)Math.Ceiling(lista.Count / (double)tamanho)));
+        return new Pagina<T>(lista.Skip((numero - 1) * tamanho).Take(tamanho).ToList(), numero, lista.Count, tamanho);
+    }
 }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using ShiftTech.Core;
 using ShiftTech.Web.Dados;
 using ShiftTech.Web.Infra;
@@ -16,13 +17,18 @@ public class FinanceiroController(OficinaDb db, Relogio relogio) : OficinaContro
     public Task<IActionResult> Index(string? mes) => TelaAsync(LerMes(mes), new DespesaForm { Data = relogio.Hoje });
 
     [HttpPost]
-    public async Task<IActionResult> Despesa(string? mes, [Bind(Prefix = "Form")] DespesaForm form)
+    public async Task<IActionResult> Despesa(string? mes, [Bind(Prefix = "Form")] DespesaForm form, string? ciente)
     {
         if (!ModelState.IsValid)
             return await TelaAsync(LerMes(mes), form);
         try
         {
             var despesa = new Despesa(form.Descricao, form.Categoria, form.Valor!.Value, form.Data!.Value, User.NomeDoUsuario(), relogio.Hoje);
+            var iguais = (await db.Despesas.AsNoTracking().Where(d => d.Valor == despesa.Valor && d.Data == despesa.Data).OrderBy(d => d.Id).ToListAsync())
+                .Where(d => Semelhanca.Parecidos(d.Descricao, despesa.Descricao, frase: true)).Take(5)
+                .Select(d => new Parecido($"{d.Descricao}, {d.Valor:C}, em {d.Data:dd/MM/yyyy}")).ToList();
+            if (this.PrecisaConfirmar(iguais, ciente))
+                return await TelaAsync(LerMes(mes), form);
             db.Despesas.Add(despesa);
             await db.SaveChangesAsync();
             Avisar($"{despesa.Descricao}: despesa lançada.");

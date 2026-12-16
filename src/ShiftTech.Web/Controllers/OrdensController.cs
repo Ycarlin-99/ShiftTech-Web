@@ -43,13 +43,20 @@ public class OrdensController(OficinaDb db, Relogio relogio) : OficinaController
     }
 
     [HttpPost, Authorize(Policy = Politicas.Atendimento)]
-    public async Task<IActionResult> Nova([Bind(Prefix = "Form")] AbrirOrdemForm form)
+    public async Task<IActionResult> Nova([Bind(Prefix = "Form")] AbrirOrdemForm form, string? ciente)
     {
         if (!ModelState.IsValid)
             return await AberturaAsync(form);
         var veiculo = await db.Veiculos.Include(v => v.Cliente).SingleOrDefaultAsync(v => v.Id == form.VeiculoId);
         if (veiculo is null || !await ResponsavelValidoAsync(form.ResponsavelId))
             return NotFound();
+
+        var abertas = await db.Ordens.Where(o => o.VeiculoId == form.VeiculoId && StatusOrdemRegras.NoPatio.Contains(o.Status))
+            .OrderByDescending(o => o.Id).Take(5).Select(o => new { o.Id, o.Status, o.Problema }).ToListAsync();
+        if (this.PrecisaConfirmar(abertas.Select(o => new Parecido(
+            $"OS {o.Id} deste veículo ({o.Status.Nome().ToLowerInvariant()}): {(o.Problema.Length > 80 ? o.Problema[..80] + "..." : o.Problema).ReplaceLineEndings(" ")}",
+            Url.Action(nameof(Detalhes), new { id = o.Id }))).ToList(), ciente))
+            return await AberturaAsync(form);
 
         try
         {

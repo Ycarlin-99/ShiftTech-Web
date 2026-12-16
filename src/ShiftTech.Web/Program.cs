@@ -146,9 +146,11 @@ static async Task PrepararBancoAsync(WebApplication app)
     if (modo.Ativa)
     {
         await Demonstracao.CriarAsync(db, hasher, escopo.ServiceProvider.GetRequiredService<Relogio>());
+        await ListaDeCarros.CriarAsync(db);
         return;
     }
 
+    await ListaDeCarros.CriarAsync(db);
     if (await db.Usuarios.AnyAsync())
         return;
 

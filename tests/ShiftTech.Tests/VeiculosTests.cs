@@ -36,7 +36,7 @@ public class CatalogoVeiculosTests
             Assert.All(motores, m =>
             {
                 Assert.InRange(m.Nome.Length, 1, 30);
-                Assert.InRange(m.Codigo.Length, 1, 20);
+                Assert.InRange(m.Codigo?.Length ?? 1, 1, 20);
                 Assert.True(m.Combustivel is null || ShiftTech.Web.Models.VeiculoForm.Combustiveis.Contains(m.Combustivel));
             });
         }
@@ -102,12 +102,12 @@ public class VeiculosTests(Oficina oficina) : IClassFixture<Oficina>
     public async Task Modelos_iguais_com_placas_diferentes_sao_carros_diferentes_e_o_novo_modelo_entra_na_lista()
     {
         var atendente = await oficina.EntrarAsync(Perfil.Atendente);
-        foreach (var placa in new[] { "QQQ1A11", "QQQ1A12" })
+        foreach (var placa in new[] { "QQQ1A11", "RRR2B22" })
             Assert.Equal(HttpStatusCode.Redirect, (await atendente.EnviarAsync("/veiculos/novo", "/veiculos/salvar", Carro(placa, "Gurgel", "BR-800"))).StatusCode);
 
-        var html = WebUtility.HtmlDecode(await atendente.GetStringAsync("/veiculos/novo"));
-        Assert.Contains("<option value=\"BR-800\" data-marca=\"Gurgel\">", html);
-        Assert.Contains("<option value=\"Corolla\" data-marca=\"Toyota\">", html);
+        var modelos = await atendente.GetStringAsync("/veiculos/modelos");
+        Assert.Contains("{\"marca\":\"Gurgel\",\"modelo\":\"BR-800\"}", modelos);
+        Assert.Contains("{\"marca\":\"Toyota\",\"modelo\":\"Corolla\"}", modelos);
     }
 
     [Fact]

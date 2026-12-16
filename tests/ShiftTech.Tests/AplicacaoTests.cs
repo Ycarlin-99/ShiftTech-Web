@@ -69,6 +69,17 @@ internal static partial class Navegacao
         return await cliente.PostAsync(destino, new FormUrlEncodedContent(dados));
     }
 
+    /// <summary>Como a pessoa que lê o aviso de parecido, marca que conferiu e salva de novo.</summary>
+    public static async Task<HttpResponseMessage> EnviarConfirmandoAsync(this HttpClient cliente, string pagina, string destino, params (string Nome, string Valor)[] campos)
+    {
+        var resposta = await cliente.EnviarAsync(pagina, destino, campos);
+        var ciente = Ciente().Match(await resposta.Content.ReadAsStringAsync());
+        return ciente.Success ? await cliente.EnviarAsync(pagina, destino, [.. campos, ("ciente", WebUtility.HtmlDecode(ciente.Groups[1].Value))]) : resposta;
+    }
+
+    [GeneratedRegex("name=\"ciente\" value=\"([^\"]+)\"")]
+    private static partial Regex Ciente();
+
     public static string VersaoDaOrdem(this string html) => WebUtility.HtmlDecode(Versao().Match(html).Groups[1].Value);
 
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
@@ -149,7 +160,7 @@ public class AplicacaoTests(Oficina oficina) : IClassFixture<Oficina>
         var veiculo = await oficina.ComBancoAsync(db => db.Veiculos.SingleAsync(v => v.Placa == "BTR3390"));
         var peca = await oficina.ComBancoAsync(db => db.Pecas.SingleAsync(p => p.Codigo == "ELE-200"));
 
-        var resposta = await atendente.EnviarAsync($"/ordens/nova?veiculoId={veiculo.Id}", "/ordens/nova",
+        var resposta = await atendente.EnviarConfirmandoAsync($"/ordens/nova?veiculoId={veiculo.Id}", "/ordens/nova",
             ("Form.VeiculoId", veiculo.Id.ToString()), ("Form.Problema", "Não dá partida"));
         var detalhes = resposta.Headers.Location!.ToString();
         var id = int.Parse(detalhes.Split('/').Last());

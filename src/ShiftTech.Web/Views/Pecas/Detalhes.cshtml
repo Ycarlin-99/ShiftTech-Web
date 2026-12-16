@@ -80,6 +80,10 @@
         <h2>Cadastro</h2>
         <form class="formulario" asp-action="Detalhes" asp-route-id="@p.Id" method="post">
           <div asp-validation-summary="ModelOnly" class="aviso erro"></div>
+          @if (ViewData["Parecidos"] is IReadOnlyList<Parecido> parecidos)
+          {
+            <partial name="_Parecidos" model="parecidos" />
+          }
           <div class="campo"><label asp-for="Form.Codigo"></label><input asp-for="Form.Codigo"><span asp-validation-for="Form.Codigo"></span></div>
           <div class="campo"><label asp-for="Form.Nome"></label><input asp-for="Form.Nome"><span asp-validation-for="Form.Nome"></span></div>
           <div class="campo"><label asp-for="Form.Preco"></label><input asp-for="Form.Preco" type="text" inputmode="decimal"><span class="dica">Não muda orçamentos já feitos.</span><span asp-validation-for="Form.Preco"></span></div>

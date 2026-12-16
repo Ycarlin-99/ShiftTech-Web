@@ -28,7 +28,8 @@ public class RestauradorDemonstracao(
     private static readonly string[] Tabelas =
     [
         "MovimentoEstoque", "Compra", "OrdemServicoHistorico", "OrdemServicoItem", "OrdemServico",
-        "Veiculo", "Cliente", "Peca", "Despesa", "Usuario"
+        "Veiculo", "Cliente", "Peca", "Despesa", "Usuario",
+        "MotorCarro", "VersaoCarro", "ModeloCarro"
     ];
 
     /// <summary>Apaga tudo e recria os dados fictícios. Recusa um banco que não seja de demonstração.</summary>
@@ -61,6 +62,7 @@ public class RestauradorDemonstracao(
                 await db.Database.ExecuteSqlRawAsync(sql, cancelar);
             }
             await Demonstracao.CriarAsync(db, hasher, relogio);
+            await ListaDeCarros.CriarAsync(db);
             await transacao.CommitAsync(cancelar);
         });
         log.LogInformation("Demonstração restaurada.");

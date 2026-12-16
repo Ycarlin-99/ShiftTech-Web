@@ -22,7 +22,9 @@ public record ListaOrdensTela(Pagina<LinhaOrdem> Pagina, string? Busca, StatusOr
 
 public record ClienteTela(Cliente Cliente, IReadOnlyList<LinhaOrdem> Ordens);
 
-public record VeiculoTela(Veiculo Veiculo, IReadOnlyList<LinhaOrdem> Ordens);
+public record VeiculoTela(Veiculo Veiculo, IReadOnlyList<LinhaOrdem> Ordens, string? TipoDoMotor);
+
+public record ModeloTela(ModeloCarro Modelo, MotorForm Form);
 
 public record EscolherVeiculoTela(string? Busca, IReadOnlyList<LinhaVeiculo> Veiculos);
 

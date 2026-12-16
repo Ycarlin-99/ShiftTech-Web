@@ -6,7 +6,13 @@
   <div><h1>Veículos</h1></div>
   @if (User.FazAtendimento())
   {
-    <a class="botao" asp-action="Novo">Cadastrar veículo</a>
+    <div class="acoes">
+      @if (User.IsInRole(nameof(Perfil.Administrador)))
+      {
+        <a class="botao leve" asp-controller="Catalogo" asp-action="Index">Lista de carros e motores</a>
+      }
+      <a class="botao" asp-action="Novo">Cadastrar veículo</a>
+    </div>
   }
 </header>
 <section class="folha">
